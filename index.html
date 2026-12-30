@@ -154,6 +154,7 @@
         <div id="candidate-bar" class="hidden flex-wrap items-center gap-2 px-1">
           <span class="text-xs font-bold text-slate-400">추천 조합:</span>
           <div id="candidate-buttons" class="flex flex-wrap gap-1.5"></div>
+          <button id="btn-copy-candidate-team" type="button" class="ml-auto rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1 text-xs font-extrabold text-amber-300 hover:bg-amber-400/25 transition">팀 복사</button>
         </div>
 
         <!-- Summary Banner -->
@@ -2195,34 +2196,66 @@
       });
     });
 
-    // Discord Text
     const buildTierText = () => {
-      const lines = ['```', '🏆 롤 내전 티어표 (0~10점)'];
-      LANES.forEach(l => {
-        const g = {};
-        players.forEach(p => { if (p.scores[l] != null) { const k = Number(p.scores[l]).toFixed(1); (g[k] ||= []).push(p.name); } });
-        lines.push(`[${l}]`);
-        Object.keys(g).sort((a,b) => Number(b)-Number(a)).forEach(k => lines.push(` ${k.padStart(4)} │ ${g[k].join(' ')}`));
+      const lines = [
+        '```',
+        '========================================',
+        '  롤 내전 티어표',
+        '========================================'
+      ];
+      LANES.forEach(lane => {
+        lines.push(`[${lane}]`);
+        const grouped = {};
+        players.forEach(p => {
+          const v = p.scores?.[lane];
+          if (v !== null && v !== undefined && !Number.isNaN(Number(v))) {
+            const key = Number(v).toFixed(1);
+            if (!grouped[key]) grouped[key] = [];
+            grouped[key].push(p.name);
+          }
+        });
+        Object.keys(grouped)
+          .sort((a, b) => Number(b) - Number(a))
+          .forEach(key => {
+            lines.push(`  ${key.padStart(4, ' ')} │ ${grouped[key].join(' ')}`);
+          });
+        lines.push('----------------------------------------');
       });
       lines.push('```');
       return lines.join('\n');
     };
-    const buildMatchText = () => {
+
+    const buildMatchText = (candidateIdx = activeCandidateIdx) => {
       if (!candidates.length) return '아직 매칭 결과가 없습니다.';
-      const c = candidates[activeCandidateIdx];
-      const out = ['```', '🏆 롤 내전 매칭 결과'];
+      const safeIdx = Math.max(0, Math.min(candidates.length - 1, Number(candidateIdx) || 0));
+      const c = candidates[safeIdx];
+      const out = [`🏆 롤 내전 매칭 결과 (${safeIdx + 1}안)`];
       c.matches.forEach((m, i) => {
-        if (c.matches.length > 1) out.push(`--- 경기 ${i+1} ---`);
-        out.push(`🔵 BLUE (${m.blueTotal.toFixed(1)}): ` + m.blue.map(r => `${r.lane} ${r.name}`).join(' / '));
-        out.push(`🔴 RED (${m.redTotal.toFixed(1)}): ` + m.red.map(r => `${r.lane} ${r.name}`).join(' / '));
+        if (c.matches.length > 1) out.push(`--- 경기 ${i + 1} ---`);
+        const blueLabel = c.matches.length > 1 ? `TEAM ${i * 2 + 1} (BLUE)` : 'BLUE';
+        const redLabel = c.matches.length > 1 ? `TEAM ${i * 2 + 2} (RED)` : 'RED';
+        out.push(`🔵 ${blueLabel}`);
+        m.blue.forEach(r => {
+          out.push(`${r.lane} | ${r.name}`);
+        });
+        out.push(`🔴 ${redLabel}`);
+        m.red.forEach(r => {
+          out.push(`${r.lane} | ${r.name}`);
+        });
       });
-      out.push('```');
       return out.join('\n');
     };
     const renderDiscordPreview = () => {
       const el = document.getElementById('discord-tier-preview');
       if (el) el.textContent = buildTierText();
     };
+    document.getElementById('btn-copy-candidate-team')?.addEventListener('click', () => {
+      if (!candidates.length) {
+        showToast('먼저 최적 밸런스를 짜 주세요.');
+        return;
+      }
+      copyText(buildMatchText(activeCandidateIdx), `${activeCandidateIdx + 1}안 팀 구성이 디스코드 형식으로 복사되었습니다!`);
+    });
     document.getElementById('btn-copy-matchup')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
     document.getElementById('btn-copy-discord-match')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
     document.getElementById('btn-copy-discord-tier')?.addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
