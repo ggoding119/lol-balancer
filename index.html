@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>롤 내전 팀 밸런서</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontSize: {
+            xs: ['14px', '20px'],
+            sm: ['16px', '24px'],
+            base: ['18px', '26px']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0b1020;
+      color: #e2e8f0;
+      word-break: keep-all;
+    }
+    .only-child-full > :only-child { grid-column: 1 / -1; }
+    /* Coin toss 3D */
+    .coin-stage { position: relative; height: 176px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
+    .coin { position: relative; z-index: 2; width: 128px; height: 128px; transform-style: preserve-3d; will-change: transform; }
+    .coin.ready { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .coin-face, .coin-edge { position: absolute; inset: 0; border-radius: 9999px; }
+    .coin-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .coin-face svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .coin-edge { background: repeating-conic-gradient(#6b4a10 0 1.5deg, #d9a93a 1.5deg 3deg); }
+    .coin-shadow { position: absolute; z-index: 1; left: 50%; top: 50%; width: 120px; height: 34px; margin: 42px 0 0 -60px; border-radius: 9999px; background: radial-gradient(closest-side, rgba(0,0,0,.75), rgba(0,0,0,0)); pointer-events: none; }
+    button:focus-visible, select:focus-visible, summary:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+    body:not(.can-edit) .admin-only { display: none !important; }
+    body:not(.can-edit) #tab-editor table { min-width: 460px; }
+    .no-spin { appearance: textfield; -moz-appearance: textfield; }
+    .no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+    @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f162b; }
+    ::-webkit-scrollbar-thumb { background: #2d3c6b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f5291; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b1020] text-slate-100 can-edit">
+  <!-- Header -->
+  <header class="z-30 border-b sm:sticky sm:top-0 border-[#1d2747] bg-[#0d1428]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+          <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l7.1-1.01L12 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="whitespace-nowrap text-base font-extrabold tracking-tight text-white sm:text-lg">롤 내전 팀 밸런서</h1>
+            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 whitespace-nowrap px-2.5 py-0.5 text-[12px] font-bold text-emerald-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>로컬 모드
+            </span>
+          </div>
+          <p class="text-[13px] text-slate-400">운영: 꼬마딩구리</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex shrink-0 rounded-xl border border-[#232f55] bg-[#121930] p-1">
+        <button data-tab="balancer" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm">팀 밸런스</button>
+        <button data-tab="editor" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">티어표 관리</button>
+        <button data-tab="discord" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">디스코드 출력</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    <!-- TAB 1: BALANCER -->
+    <section id="tab-balancer" class="grid grid-cols-1 gap-6 lg:grid-cols-[288px_minmax(0,1fr)]">
+      <!-- Left: Player Selector -->
+      <div class="min-w-0 space-y-4">
+        <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-white">참가자 선택</h2>
+              <p class="text-[13px] text-slate-400">10명은 2팀, 20명은 4팀</p>
+            </div>
+            <span id="selected-count-badge" class="shrink-0 whitespace-nowrap rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-300">0 / 10명</span>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-2 sm:flex-nowrap lg:flex-wrap">
+            <input id="player-search" type="text" placeholder="이름 검색, 명단 붙여넣기" aria-label="이름 검색, 디스코드 명단 붙여넣기" class="w-full rounded-xl border border-[#2a3865] bg-[#0b1020] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none">
+            <button id="btn-random-10" type="button" class="flex-1 shrink-0 whitespace-nowrap sm:flex-none lg:flex-1 rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">랜덤 10</button>
+            <button id="btn-clear-selection" type="button" class="flex-1 shrink-0 whitespace-nowrap sm:flex-none lg:flex-1 rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-300 hover:bg-[#22305a] transition">비우기</button>
+          </div>
+
+          <div id="player-pool-list" class="mt-3 max-h-[440px] lg:max-h-[560px] grid grid-cols-2 gap-1 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-1"></div>
+
+          <!-- Quick Guest Add -->
+          <details class="admin-only mt-4 rounded-xl border border-[#232f55] bg-[#0d1428] p-3">
+            <summary class="cursor-pointer text-xs font-bold text-amber-300 select-none">+ 용병 / 게스트 즉시 추가</summary>
+            <div class="mt-3 space-y-2">
+              <input id="guest-name" type="text" placeholder="닉네임/이름" class="w-full rounded-lg border border-[#2a3865] bg-[#121930] px-3 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              <div class="grid grid-cols-5 gap-1">
+                <input id="guest-TOP" type="number" step="0.5" min="0" max="10" placeholder="TOP" class="no-spin rounded-lg border border-[#2a3865] bg-[#121930] px-1 py-1 text-center text-[12px] text-white" />
+                <input id="guest-JGL" type="number" step="0.5" min="0" max="10" placeholder="JGL" class="no-spin rounded-lg border border-[#2a3865] bg-[#121930] px-1 py-1 text-center text-[12px] text-white" />
+                <input id="guest-MID" type="number" step="0.5" min="0" max="10" placeholder="MID" class="no-spin rounded-lg border border-[#2a3865] bg-[#121930] px-1 py-1 text-center text-[12px] text-white" />
+                <input id="guest-ADC" type="number" step="0.5" min="0" max="10" placeholder="ADC" class="no-spin rounded-lg border border-[#2a3865] bg-[#121930] px-1 py-1 text-center text-[12px] text-white" />
+                <input id="guest-SUP" type="number" step="0.5" min="0" max="10" placeholder="SUP" class="no-spin rounded-lg border border-[#2a3865] bg-[#121930] px-1 py-1 text-center text-[12px] text-white" />
+              </div>
+              <button id="btn-add-guest" type="button" class="w-full rounded-lg bg-amber-400 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">추가 후 바로 선택</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Right: Controls & Matchup Board -->
+      <div class="min-w-0 space-y-4">
+        <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="inline-flex flex-wrap gap-1 rounded-xl border border-[#232f55] bg-[#0b1020] p-1">
+              <button data-mode="free" class="mode-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition">포지션 자유</button>
+              <button data-mode="hybrid" class="mode-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">일부 고정 (혼합)</button>
+              <button data-mode="fixed" class="mode-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">포지션 지정</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-coin-toss" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-400/15 transition">코인토스</button>
+              <button id="btn-balance" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">최적 밸런스 찾기</button>
+              <button id="btn-copy-matchup" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">디스코드 복사</button>
+            </div>
+          </div>
+
+          <!-- Selected Chips -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-300">선택된 멤버 (<span id="selected-count-inline">0</span>/<span id="target-count-inline">10</span>)</span>
+              <div class="flex items-center gap-2">
+                <span id="lock-hint-text" class="text-[12px] font-semibold text-amber-300"></span>
+                <button id="btn-reset-locks" type="button" class="hidden rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[12px] font-bold text-slate-300 hover:text-white transition">고정 초기화</button>
+              </div>
+            </div>
+            <div id="lane-conflict-warning" class="mt-2 hidden rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300"></div>
+            <div id="selected-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Candidate Selector -->
+        <div id="candidate-bar" class="hidden flex-wrap items-center gap-2 px-1">
+          <span class="text-xs font-bold text-slate-400">추천 조합:</span>
+          <div id="candidate-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Summary Banner -->
+        <div id="balance-summary-banner" class="hidden flex-col gap-2 rounded-2xl border border-[#232f55] bg-[#11182f] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="diff-badge" class="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-0.5 text-xs font-extrabold text-amber-300">±0.0 밸런스</span>
+            <span class="text-xs text-slate-300">카드 클릭: <b>스왑</b> · 점수 클릭: <b>수정</b></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-rebalance-edited" type="button" class="hidden rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/30 transition">수정 점수 반영해 다시 짜기</button>
+          </div>
+        </div>
+
+        <!-- Matchup Board (1 match for 10p, 2 matches for 20p) -->
+        <div id="matchup-board" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TIER EDITOR -->
+    <section id="tab-editor" class="hidden space-y-4">
+      <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">포지션별 티어표 관리 (0~10점)</h2>
+            <p class="text-xs text-slate-400">점수 수정 시 자동 저장됩니다. (Firebase 설정 시 실시간 동기화)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-export-json" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition">공유 코드 복사</button>
+            <button id="btn-import-json" type="button" class="admin-only rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition">공유 코드 불러오기</button>
+            <button id="btn-reset-db" type="button" class="admin-only rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">초기화</button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input id="editor-search" type="text" placeholder="멤버 검색..." class="w-full rounded-xl border border-[#2a3865] bg-[#0b1020] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none sm:max-w-xs" />
+          <input id="new-player-name" type="text" placeholder="새 멤버 이름" class="admin-only w-full rounded-xl border border-[#2a3865] bg-[#0b1020] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none sm:max-w-xs" />
+          <button id="btn-add-player" type="button" class="admin-only shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 transition">+ 멤버 추가</button>
+        </div>
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[700px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-[#232f55] text-slate-400">
+                <th class="px-3 py-2.5 font-bold">이름</th>
+                <th class="px-2 py-2.5 text-center font-bold">TOP</th>
+                <th class="px-2 py-2.5 text-center font-bold">JGL</th>
+                <th class="px-2 py-2.5 text-center font-bold">MID</th>
+                <th class="px-2 py-2.5 text-center font-bold">ADC</th>
+                <th class="px-2 py-2.5 text-center font-bold">SUP</th>
+                <th class="admin-only px-3 py-2.5 text-right font-bold">관리</th>
+              </tr>
+            </thead>
+            <tbody id="editor-tbody" class="divide-y divide-[#1a2342]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DISCORD OUTPUT -->
+    <section id="tab-discord" class="hidden space-y-4">
+      <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">디스코드 복붙용 포맷 출력</h2>
+            <p class="text-xs text-slate-400">티어표와 최근 매칭 결과를 디스코드 코드블록으로 복사할 수 있습니다.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-copy-discord-tier" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">티어표 복사</button>
+            <button id="btn-copy-discord-match" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-4 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">매칭 결과 복사</button>
+          </div>
+        </div>
+        <pre id="discord-tier-preview" class="mt-4 overflow-x-auto rounded-xl border border-[#232f55] bg-[#0b1020] p-4 font-mono text-xs leading-relaxed text-slate-200"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 translate-y-4 rounded-xl border border-amber-400/40 bg-[#121930]/95 px-4 py-2.5 text-xs font-bold text-white opacity-0 shadow-2xl transition-all duration-200"></div>
+
+  <!-- 3D Coin Toss Modal -->
+  <div id="toss-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">코인토스 (진영 선택)</h3>
+      <div id="toss-stage" class="coin-stage mt-3">
+        <div id="toss-shadow" class="coin-shadow"></div>
+        <div id="toss-coin" class="coin ready" aria-hidden="true">
+          <div class="coin-edge" style="transform:translateZ(-5px)"></div>
+          <div class="coin-edge" style="transform:translateZ(-3px)"></div>
+          <div class="coin-edge" style="transform:translateZ(0px)"></div>
+          <div class="coin-edge" style="transform:translateZ(3px)"></div>
+          <div class="coin-edge" style="transform:translateZ(5px)"></div>
+          <div class="coin-face" style="transform:translateZ(5.6px)">
+            <svg viewBox="0 0 128 128">
+              <defs>
+                <radialGradient id="coin-A-f" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="#fff3b8"></stop><stop offset=".45" stop-color="#eebb3c"></stop><stop offset="1" stop-color="#a87412"></stop></radialGradient>
+              </defs>
+              <circle cx="64" cy="64" r="64" fill="#d99e27"></circle>
+              <circle cx="64" cy="64" r="56" fill="#8a5a0a"></circle>
+              <circle cx="64" cy="64" r="48" fill="url(#coin-A-f)"></circle>
+              <text x="64" y="82" text-anchor="middle" font-family="Georgia, serif" font-size="54" font-weight="700" fill="#7a4f08">A</text>
+            </svg>
+          </div>
+          <div class="coin-face" style="transform:rotateX(180deg) translateZ(5.6px)">
+            <svg viewBox="0 0 128 128">
+              <defs>
+                <radialGradient id="coin-B-f" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="#ffffff"></stop><stop offset=".45" stop-color="#c3ccd6"></stop><stop offset="1" stop-color="#7d8996"></stop></radialGradient>
+              </defs>
+              <circle cx="64" cy="64" r="64" fill="#d99e27"></circle>
+              <circle cx="64" cy="64" r="56" fill="#4b5663"></circle>
+              <circle cx="64" cy="64" r="48" fill="url(#coin-B-f)"></circle>
+              <text x="64" y="82" text-anchor="middle" font-family="Georgia, serif" font-size="54" font-weight="700" fill="#4b5663">B</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <p id="toss-status" aria-live="polite" class="mt-3 text-center text-sm font-bold text-amber-300">동전을 눌러 던지세요!</p>
+      <div id="toss-pick" class="mt-4 hidden gap-2">
+        <button data-side="blue" type="button" class="flex-1 rounded-xl border border-sky-400/60 bg-sky-500/20 py-3 text-sm font-black text-sky-300 hover:bg-sky-500/35 transition">블루 진영</button>
+        <button data-side="red" type="button" class="flex-1 rounded-xl border border-rose-400/60 bg-rose-500/20 py-3 text-sm font-black text-rose-300 hover:bg-rose-500/35 transition">레드 진영</button>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="toss-later" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">닫기</button>
+        <button id="toss-throw" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">동전 던지기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Share Code Modal -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">티어표 공유 코드 불러오기</h3>
+        <button id="import-modal-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+      <p class="mt-1 text-xs text-slate-400">LOL1: 압축 코드 또는 JSON 배열을 붙여넣으세요.</p>
+      <textarea id="import-json-input" rows="6" placeholder='LOL1:... 또는 [{"id":"p1","name":"최지훈","scores":{...}}]' class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] p-3 font-mono text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"></textarea>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="import-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
+        <button id="import-modal-apply" type="button" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 transition">적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score Edit Modal -->
+  <div id="score-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">점수 직접 수정</h3>
+      <p id="score-modal-desc" class="mt-1 text-xs text-slate-300"></p>
+      <input id="score-modal-input" type="number" step="0.5" min="0" max="10" class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] px-3 py-2 text-center text-lg font-extrabold text-amber-300 focus:border-amber-400 focus:outline-none" />
+      <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+        <input id="score-modal-save-db" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
+        <span>티어표에도 영구 저장하기</span>
+      </label>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="score-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
+        <button id="score-modal-apply" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Balance Missing Score Modal -->
+  <div id="missing-score-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">미등록 라인 점수 확인</h3>
+      <p class="mt-1 text-xs text-slate-400">밸런스를 짜기 전에 비어 있는 라인 점수를 입력해 주세요.</p>
+      <div id="missing-score-list" class="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1"></div>
+      <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+        <input id="missing-save-db" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
+        <span>티어표에도 영구 저장하기</span>
+      </label>
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button id="missing-skip-btn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">추정치로 바로 짜기</button>
+        <button id="missing-apply-btn" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용 후 밸런스 짜기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LANES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
+    const STORAGE_KEY = 'lol_team_balancer_players_v2';
+    const SHARE_PREFIX = 'LOL1:';
+
+    // Default 0~10 Tier Table (꼬마딩구리 기준)
+    const DEFAULT_PLAYERS = [
+      { id: 'p1',  name: '최지훈', scores: { TOP: 8.5, JGL: 9.0, MID: 9.0, ADC: 10.0, SUP: 6.0 } },
+      { id: 'p2',  name: '지한',   scores: { TOP: 6.0, JGL: null, MID: null, ADC: null, SUP: null } },
+      { id: 'p3',  name: '김수현', scores: { TOP: 5.0, JGL: null, MID: 4.0, ADC: 8.5, SUP: null } },
+      { id: 'p4',  name: '김지훈', scores: { TOP: 5.0, JGL: null, MID: 6.0, ADC: 5.5, SUP: 1.5 } },
+      { id: 'p5',  name: '서준혁', scores: { TOP: 5.0, JGL: null, MID: null, ADC: null, SUP: null } },
+      { id: 'p6',  name: '박보율', scores: { TOP: 4.0, JGL: 5.5, MID: 5.0, ADC: 5.5, SUP: null } },
+      { id: 'p7',  name: '조수현', scores: { TOP: 4.0, JGL: 3.5, MID: null, ADC: null, SUP: null } },
+      { id: 'p8',  name: '김승윤', scores: { TOP: 4.0, JGL: null, MID: 3.0, ADC: 4.5, SUP: 2.0 } },
+      { id: 'p9',  name: '유재규', scores: { TOP: 3.0, JGL: null, MID: null, ADC: null, SUP: null } },
+      { id: 'p10', name: '민서',   scores: { TOP: 2.0, JGL: 4.0, MID: 2.0, ADC: null, SUP: 3.0 } },
+      { id: 'p11', name: '안종훈', scores: { TOP: 2.0, JGL: null, MID: null, ADC: 5.5, SUP: null } },
+      { id: 'p12', name: '상현',   scores: { TOP: 1.5, JGL: 5.5, MID: null, ADC: null, SUP: 3.5 } },
+      { id: 'p13', name: '한설',   scores: { TOP: 1.5, JGL: null, MID: 1.5, ADC: null, SUP: null } },
+      { id: 'p14', name: '재희',   scores: { TOP: 1.5, JGL: 4.5, MID: null, ADC: null, SUP: 2.0 } },
+      { id: 'p15', name: '시온',   scores: { TOP: 1.5, JGL: 2.5, MID: 0.5, ADC: null, SUP: null } },
+      { id: 'p16', name: '승민',   scores: { TOP: 1.5, JGL: null, MID: null, ADC: null, SUP: 3.0 } },
+      { id: 'p17', name: '강윤서', scores: { TOP: 1.5, JGL: 3.5, MID: 1.5, ADC: 3.5, SUP: null } },
+      { id: 'p18', name: '박형진', scores: { TOP: 0.5, JGL: 1.5, MID: 0.0, ADC: null, SUP: null } },
+      { id: 'p19', name: '지병근', scores: { TOP: null, JGL: 7.5, MID: 2.0, ADC: 3.5, SUP: 2.0 } },
+      { id: 'p20', name: '안수빈', scores: { TOP: null, JGL: 5.5, MID: 6.0, ADC: null, SUP: null } },
+      { id: 'p21', name: '김재민', scores: { TOP: null, JGL: 4.5, MID: null, ADC: 4.5, SUP: null } },
+      { id: 'p22', name: '찬우',   scores: { TOP: null, JGL: 4.5, MID: null, ADC: null, SUP: 1.5 } },
+      { id: 'p23', name: '최준영', scores: { TOP: null, JGL: 4.0, MID: null, ADC: null, SUP: null } },
+      { id: 'p24', name: '선우',   scores: { TOP: null, JGL: 3.5, MID: 3.0, ADC: null, SUP: 1.5 } },
+      { id: 'p25', name: '지용',   scores: { TOP: null, JGL: 3.5, MID: null, ADC: null, SUP: null } },
+      { id: 'p26', name: '이재원', scores: { TOP: null, JGL: 2.5, MID: 2.0, ADC: 3.5, SUP: 1.5 } },
+      { id: 'p27', name: '연우',   scores: { TOP: null, JGL: null, MID: 2.0, ADC: null, SUP: null } },
+      { id: 'p28', name: '최준혁', scores: { TOP: null, JGL: null, MID: null, ADC: 4.5, SUP: null } },
+      { id: 'p29', name: '박성빈', scores: { TOP: null, JGL: null, MID: null, ADC: 3.5, SUP: null } },
+      { id: 'p30', name: '제범',   scores: { TOP: null, JGL: null, MID: null, ADC: 2.0, SUP: null } },
+      { id: 'p31', name: '박지승', scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 6.0 } },
+      { id: 'p32', name: '원욱',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 3.5 } },
+      { id: 'p33', name: '현준',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 1.5 } },
+      { id: 'p34', name: '주희',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 1.0 } }
+    ];
+
+    function loadPlayers() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+    }
+
+    let canEdit = true;
+    let players = loadPlayers();
+    let selectedIds = new Set();
+    let mode = 'free'; // 'free' | 'hybrid' | 'fixed'
+    let lockedLanes = {};
+    let sessionScoreOverrides = {};
+    let candidates = []; // Each candidate = { matches: [ { blue, red, blueTotal, redTotal, diff } ], maxDiff }
+    let activeCandidateIdx = 0;
+    let swapPick = null; // { matchIdx, team, lane }
+    let hasEditedSinceBalance = false;
+
+    window.__setCanEdit = (flag) => {
+      canEdit = !!flag;
+      document.body.classList.toggle('can-edit', canEdit);
+      renderEditor();
+    };
+
+    function savePlayers() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {}
+      if (typeof window.__pushPlayersToCloud === 'function') window.__pushPlayersToCloud();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function copyText(text, okMsg = '복사되었습니다.') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(okMsg); }
+      catch (e) { showToast('복사에 실패했습니다.'); }
+      document.body.removeChild(ta);
+    }
+
+    function encodeShareCode(list) {
+      const compact = list.map((p, i) => [p.id || `p${i+1}`, p.name, LANES.map(l => p.scores[l] ?? null)]);
+      const bytes = new TextEncoder().encode(JSON.stringify(compact));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return SHARE_PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeShareCode(raw) {
+      const t = raw.trim();
+      if (t.startsWith(SHARE_PREFIX)) {
+        const b64 = t.slice(SHARE_PREFIX.length);
+        const pad = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+        const bin = atob(pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const arr = JSON.parse(new TextDecoder().decode(bytes));
+        return arr.map(([id, name, sc], i) => {
+          const scores = {};
+          LANES.forEach((l, j) => scores[l] = (sc && sc[j] !== null && sc[j] !== undefined) ? Number(sc[j]) : null);
+          return { id: id || `p_${Date.now()}_${i}`, name: String(name), scores };
+        });
+      }
+      const parsed = JSON.parse(t);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('Invalid');
+      return parsed;
+    }
+
+    const getPlayerById = (id) => players.find(p => p.id === id);
+
+    function estimateScore(player) {
+      const vals = LANES.map(l => player.scores[l]).filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v))).map(Number);
+      if (!vals.length) return 2.5;
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      return Math.round(Math.max(0, Math.min(10, avg - 0.5)) * 2) / 2;
+    }
+
+    function getEffectiveScore(player, lane) {
+      const key = `${player.id}:${lane}`;
+      if (sessionScoreOverrides[key] !== undefined) return { score: Number(sessionScoreOverrides[key]), isEstimated: false };
+      const raw = player.scores[lane];
+      if (raw !== null && raw !== undefined && !Number.isNaN(Number(raw))) return { score: Number(raw), isEstimated: false };
+      return { score: estimateScore(player), isEstimated: true };
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm'
+            : 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm';
+        });
+        document.getElementById('tab-balancer').classList.toggle('hidden', target !== 'balancer');
+        document.getElementById('tab-editor').classList.toggle('hidden', target !== 'editor');
+        document.getElementById('tab-discord').classList.toggle('hidden', target !== 'discord');
+        if (target === 'editor') renderEditor();
+        if (target === 'discord') renderDiscordPreview();
+      });
+    });
+
+    // Mode Buttons
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.className = b === btn
+            ? 'mode-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition'
+            : 'mode-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
+        });
+        updateSelectionUI();
+      });
+    });
+
+    // Discord Paste Auto-Select
+    document.getElementById('player-search').addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text || (!text.includes('\n') && !text.includes(',') && !text.includes(' '))) return;
+      const tokens = text.split(/[\s,\/|]+/).map(s => s.trim()).filter(Boolean);
+      let added = 0;
+      tokens.forEach(tok => {
+        const match = players.find(p => p.name === tok || tok.includes(p.name));
+        if (match && !selectedIds.has(match.id) && selectedIds.size < 20) {
+          selectedIds.add(match.id);
+          added++;
+        }
+      });
+      if (added > 0) {
+        e.preventDefault();
+        e.target.value = '';
+        updateSelectionUI();
+        showToast(`명단에서 ${added}명이 자동 선택되었습니다!`);
+      }
+    });
+
+    function renderPool() {
+      const q = document.getElementById('player-search').value.trim().toLowerCase();
+      const list = document.getElementById('player-pool-list');
+      const filtered = players.filter(p => p.name.toLowerCase().includes(q));
+      list.innerHTML = filtered.map(p => {
+        const isSel = selectedIds.has(p.id);
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-xl border ${isSel ? 'border-blue-500/60 bg-blue-500/10' : 'border-[#202c50] bg-[#0e152b]'} min-w-0 py-1 pl-2.5 pr-1.5 transition">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full ${isSel ? 'bg-blue-400' : 'bg-slate-600'}"></span>
+                <span class="truncate text-xs font-bold text-white">${p.name}</span>
+              </div>
+            </div>
+            <button data-toggle-id="${p.id}" type="button" class="min-h-[32px] w-[54px] shrink-0 rounded-lg text-[13px] font-bold transition ${isSel ? 'bg-blue-600 text-white' : 'bg-[#1a2444] text-slate-300 hover:bg-[#243260]'}">
+              ${isSel ? '선택됨' : '선택'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-toggle-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleId;
+          if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+            delete lockedLanes[id];
+          } else {
+            if (selectedIds.size >= 20) { showToast('최대 20명(4팀)까지 선택할 수 있습니다.'); return; }
+            selectedIds.add(id);
+          }
+          updateSelectionUI();
+        });
+      });
+    }
+
+    function updateSelectionUI() {
+      const count = selectedIds.size;
+      const target = count > 10 ? 20 : 10;
+      const maxPerLane = target / 5; // 2 for 10p, 4 for 20p
+      document.getElementById('selected-count-badge').textContent = `${count} / ${target}명`;
+      document.getElementById('selected-count-inline').textContent = `${count}`;
+      document.getElementById('target-count-inline').textContent = `${target}`;
+      renderPool();
+
+      const chipsEl = document.getElementById('selected-chips');
+      const warnEl = document.getElementById('lane-conflict-warning');
+      const hintEl = document.getElementById('lock-hint-text');
+      const resetBtn = document.getElementById('btn-reset-locks');
+      const balBtn = document.getElementById('btn-balance');
+
+      const laneCounts = { TOP: 0, JGL: 0, MID: 0, ADC: 0, SUP: 0 };
+      let lockedCount = 0;
+
+      const list = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      chipsEl.innerHTML = list.map(p => {
+        const locked = lockedLanes[p.id] || '';
+        if (mode !== 'free' && locked) { laneCounts[locked]++; lockedCount++; }
+        const selHtml = mode !== 'free' ? `
+          <select data-lock-id="${p.id}" class="rounded-md border border-[#2f3f72] bg-[#0b1020] px-1 py-0.5 text-[12px] font-bold text-amber-300 focus:outline-none">
+            <option value="" ${!locked ? 'selected' : ''}>자유</option>
+            ${LANES.map(l => `<option value="${l}" ${locked === l ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        ` : '';
+        return `
+          <div class="inline-flex items-center gap-1 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2 py-1 text-xs font-bold text-white">
+            <span>${p.name}</span>
+            ${selHtml}
+            <button data-remove-id="${p.id}" type="button" class="text-slate-400 hover:text-rose-400">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      chipsEl.querySelectorAll('[data-remove-id]').forEach(b => b.addEventListener('click', () => {
+        selectedIds.delete(b.dataset.removeId);
+        delete lockedLanes[b.dataset.removeId];
+        updateSelectionUI();
+      }));
+      chipsEl.querySelectorAll('[data-lock-id]').forEach(s => s.addEventListener('change', () => {
+        if (s.value) lockedLanes[s.dataset.lockId] = s.value;
+        else delete lockedLanes[s.dataset.lockId];
+        updateSelectionUI();
+      }));
+
+      const overflow = LANES.filter(l => laneCounts[l] > maxPerLane);
+      if (overflow.length) {
+        warnEl.textContent = `경고: ${overflow.join(', ')} 라인에 최대 ${maxPerLane}명 초과 고정됨`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      if (mode === 'hybrid') {
+        hintEl.textContent = `${lockedCount}명 고정 · 나머지 자동`;
+        resetBtn.classList.toggle('hidden', lockedCount === 0);
+      } else if (mode === 'fixed') {
+        hintEl.textContent = `${lockedCount}/${target}명 지정`;
+        resetBtn.classList.toggle('hidden', lockedCount === 0);
+      } else {
+        hintEl.textContent = '';
+        resetBtn.classList.add('hidden');
+      }
+
+      const validCount = count === 10 || count === 20;
+      const fixedInvalid = mode === 'fixed' && (lockedCount !== count || LANES.some(l => laneCounts[l] !== maxPerLane));
+      balBtn.disabled = !validCount || overflow.length > 0 || fixedInvalid;
+    }
+
+    document.getElementById('player-search').addEventListener('input', renderPool);
+    document.getElementById('btn-clear-selection').addEventListener('click', () => { selectedIds.clear(); lockedLanes = {}; updateSelectionUI(); });
+    document.getElementById('btn-reset-locks').addEventListener('click', () => { lockedLanes = {}; updateSelectionUI(); });
+    document.getElementById('btn-random-10').addEventListener('click', () => {
+      if (players.length < 10) { showToast('등록된 멤버가 10명 미만입니다.'); return; }
+      selectedIds = new Set([...players].sort(() => Math.random() - 0.5).slice(0, 10).map(p => p.id));
+      lockedLanes = {};
+      updateSelectionUI();
+      showToast('무작위 10명이 선택되었습니다.');
+    });
+
+    // Quick Guest
+    document.getElementById('btn-add-guest').addEventListener('click', () => {
+      const name = document.getElementById('guest-name').value.trim();
+      if (!name) { showToast('용병 이름을 입력해 주세요.'); return; }
+      const scores = {};
+      LANES.forEach(l => { const v = document.getElementById(`guest-${l}`).value; scores[l] = v === '' ? null : Number(v); });
+      const newP = { id: 'g_' + Date.now(), name, scores };
+      players.push(newP);
+      if (selectedIds.size < 20) selectedIds.add(newP.id);
+      savePlayers();
+      document.getElementById('guest-name').value = '';
+      LANES.forEach(l => document.getElementById(`guest-${l}`).value = '');
+      updateSelectionUI();
+      showToast(`${name}님이 추가되었습니다.`);
+    });
+
+    // Balancing (10p -> 1 match, 20p -> 2 matches)
+    function buildSingleMatch(tenPlayers) {
+      const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
+      const free = [];
+      tenPlayers.forEach(p => {
+        if (mode !== 'free' && lockedLanes[p.id]) slots[lockedLanes[p.id]].push(p);
+        else free.push(p);
+      });
+      const open = [];
+      LANES.forEach(l => {
+        while (slots[l].length + open.filter(x => x === l).length < 2) open.push(l);
+      });
+      const sf = [...free].sort(() => Math.random() - 0.5);
+      open.forEach((l, i) => { if (sf[i]) slots[l].push(sf[i]); });
+      const blue = [], red = [];
+      LANES.forEach(l => {
+        const pair = slots[l];
+        const flip = Math.random() < 0.5;
+        const pB = flip ? pair[0] : pair[1];
+        const pR = flip ? pair[1] : pair[0];
+        const sB = getEffectiveScore(pB, l);
+        const sR = getEffectiveScore(pR, l);
+        blue.push({ id: pB.id, name: pB.name, lane: l, score: sB.score, isEstimated: sB.isEstimated, isLocked: mode !== 'free' && lockedLanes[pB.id] === l });
+        red.push({ id: pR.id, name: pR.name, lane: l, score: sR.score, isEstimated: sR.isEstimated, isLocked: mode !== 'free' && lockedLanes[pR.id] === l });
+      });
+      const bT = Math.round(blue.reduce((a, x) => a + x.score, 0) * 10) / 10;
+      const rT = Math.round(red.reduce((a, x) => a + x.score, 0) * 10) / 10;
+      const est = [...blue, ...red].filter(x => x.isEstimated).length;
+      return { blue, red, blueTotal: bT, redTotal: rT, diff: Math.round(Math.abs(bT - rT) * 10) / 10, rank: Math.abs(bT - rT) + est * 0.15 };
+    }
+
+    function runBalancing() {
+      const list = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      if (list.length !== 10 && list.length !== 20) return;
+
+      const results = [];
+      const iter = list.length === 20 ? 800 : 1200;
+      for (let i = 0; i < iter; i++) {
+        if (list.length === 10) {
+          const m = buildSingleMatch(list);
+          results.push({ matches: [m], maxDiff: m.diff, rank: m.rank });
+        } else {
+          // 20p: split into 2 balanced lobbies of 10 ( respecting lane locks )
+          const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
+          const free = [];
+          list.forEach(p => {
+            if (mode !== 'free' && lockedLanes[p.id]) slots[lockedLanes[p.id]].push(p);
+            else free.push(p);
+          });
+          const open = [];
+          LANES.forEach(l => {
+            while (slots[l].length + open.filter(x => x === l).length < 4) open.push(l);
+          });
+          const sf = [...free].sort(() => Math.random() - 0.5);
+          open.forEach((l, j) => { if (sf[j]) slots[l].push(sf[j]); });
+          const g1 = [], g2 = [];
+          LANES.forEach(l => {
+            const sp = [...slots[l]].sort(() => Math.random() - 0.5);
+            g1.push(sp[0], sp[1]);
+            g2.push(sp[2], sp[3]);
+          });
+          const m1 = buildSingleMatch(g1);
+          const m2 = buildSingleMatch(g2);
+          results.push({ matches: [m1, m2], maxDiff: Math.max(m1.diff, m2.diff), rank: m1.rank + m2.rank });
+        }
+      }
+      results.sort((a, b) => a.rank - b.rank);
+      candidates = results.slice(0, 4);
+      activeCandidateIdx = 0;
+      swapPick = null;
+      hasEditedSinceBalance = false;
+      renderMatchupBoard();
+      showToast(list.length === 20 ? '4팀(2경기) 최적 밸런스를 찾았습니다!' : '2팀(1경기) 최적 밸런스를 찾았습니다!');
+    }
+
+    document.getElementById('btn-balance').addEventListener('click', () => {
+      const list = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      const missing = [];
+      list.forEach(p => {
+        if (mode !== 'free' && lockedLanes[p.id]) {
+          const lane = lockedLanes[p.id];
+          if ((p.scores[lane] === null || p.scores[lane] === undefined) && sessionScoreOverrides[`${p.id}:${lane}`] === undefined) {
+            missing.push({ player: p, lane, est: estimateScore(p) });
+          }
+        }
+      });
+      if (missing.length > 0) {
+        const box = document.getElementById('missing-score-list');
+        box.innerHTML = missing.map((m, i) => `
+          <div class="flex items-center justify-between rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
+            <div><span class="text-xs font-bold text-white">${m.player.name}</span> <span class="rounded bg-blue-500/20 px-1.5 py-0.5 text-[12px] font-bold text-blue-300">${m.lane}</span></div>
+            <input data-mi="${i}" type="number" step="0.5" min="0" max="10" value="${m.est.toFixed(1)}" class="w-20 rounded-lg border border-[#334375] bg-[#121930] px-2 py-1 text-center text-xs font-bold text-amber-300" />
+          </div>
+        `).join('');
+        const modal = document.getElementById('missing-score-modal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+        const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        document.getElementById('missing-skip-btn').onclick = () => { close(); runBalancing(); };
+        document.getElementById('missing-apply-btn').onclick = () => {
+          const saveDb = document.getElementById('missing-save-db').checked;
+          let dirty = false;
+          missing.forEach((m, i) => {
+            const v = Math.max(0, Math.min(10, Number(box.querySelector(`[data-mi="${i}"]`).value)));
+            if (!Number.isNaN(v)) {
+              sessionScoreOverrides[`${m.player.id}:${m.lane}`] = v;
+              if (saveDb) { m.player.scores[m.lane] = v; dirty = true; }
+            }
+          });
+          if (dirty) savePlayers();
+          close(); runBalancing();
+        };
+      } else {
+        runBalancing();
+      }
+    });
+
+    document.getElementById('btn-rebalance-edited').addEventListener('click', runBalancing);
+
+    function renderMatchupBoard() {
+      const board = document.getElementById('matchup-board');
+      const candBar = document.getElementById('candidate-bar');
+      const candBtns = document.getElementById('candidate-buttons');
+      const banner = document.getElementById('balance-summary-banner');
+      if (!candidates.length) {
+        candBar.classList.add('hidden'); banner.classList.add('hidden');
+        board.innerHTML = `<div class="rounded-2xl border border-dashed border-[#2a3865] bg-[#0e152b]/60 p-10 text-center text-xs text-slate-400">왼쪽에서 <b class="text-white">10명(2팀)</b> 또는 <b class="text-white">20명(4팀)</b>을 선택하고 <b class="text-amber-300">최적 밸런스 찾기</b>를 눌러주세요.</div>`;
+        return;
+      }
+      candBar.classList.remove('hidden'); candBar.classList.add('flex');
+      candBtns.innerHTML = candidates.map((c, i) => `
+        <button data-ci="${i}" type="button" class="rounded-full px-3 py-1 text-xs font-extrabold transition ${i === activeCandidateIdx ? 'bg-amber-400 text-slate-950' : 'border border-[#2a3865] bg-[#182242] text-slate-300'}">${i + 1}안 (최대 ±${c.maxDiff.toFixed(1)})</button>
+      `).join('');
+      candBtns.querySelectorAll('[data-ci]').forEach(b => b.addEventListener('click', () => { activeCandidateIdx = Number(b.dataset.ci); swapPick = null; renderMatchupBoard(); }));
+
+      const cand = candidates[activeCandidateIdx];
+      banner.classList.remove('hidden'); banner.classList.add('flex');
+      document.getElementById('diff-badge').textContent = `최대 ±${cand.maxDiff.toFixed(1)}`;
+      document.getElementById('btn-rebalance-edited').classList.toggle('hidden', !hasEditedSinceBalance);
+
+      board.innerHTML = cand.matches.map((m, mi) => {
+        m.blueTotal = Math.round(m.blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
+        m.redTotal = Math.round(m.red.reduce((s, x) => s + x.score, 0) * 10) / 10;
+        m.diff = Math.round(Math.abs(m.blueTotal - m.redTotal) * 10) / 10;
+        const teamHtml = (teamKey, title, color, border, total, rows) => `
+          <div class="rounded-2xl border ${border} bg-[#0e152b] p-4 shadow-xl">
+            <div class="flex items-center justify-between border-b border-[#1f2b50] pb-2.5">
+              <span class="text-sm font-black ${color}">${title}</span>
+              <span class="text-sm font-black text-white">${total.toFixed(1)}점</span>
+            </div>
+            <div class="mt-2.5 space-y-1.5">
+              ${rows.map(r => {
+                const picked = swapPick && swapPick.mi === mi && swapPick.team === teamKey && swapPick.lane === r.lane;
+                return `
+                  <div data-sm="${mi}" data-st="${teamKey}" data-sl="${r.lane}" class="flex cursor-pointer items-center justify-between rounded-xl border ${picked ? 'border-amber-400 bg-amber-400/10' : 'border-[#1d2747] bg-[#131b36] hover:border-[#324478]'} px-3 py-2 transition">
+                    <div class="flex items-center gap-2">
+                      <span class="w-11 rounded-md bg-[#1d284a] py-0.5 text-center text-[12px] font-extrabold text-slate-300">${r.lane}</span>
+                      <span class="text-xs font-bold text-white">${r.name}</span>
+                      ${r.isEstimated ? '<span class="rounded bg-slate-700 px-1 text-[12px] text-amber-300">추정</span>' : ''}
+                      ${r.isLocked ? '<span class="text-[12px]" title="고정">🔒</span>' : ''}
+                    </div>
+                    <button data-em="${mi}" data-et="${teamKey}" data-el="${r.lane}" type="button" class="rounded-lg border border-[#334375] bg-[#0b1020] px-2.5 py-0.5 text-xs font-extrabold text-amber-300 hover:border-amber-400">${r.score.toFixed(1)}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return `
+          <div class="space-y-2">
+            ${cand.matches.length > 1 ? `<div class="text-xs font-extrabold text-slate-300">경기 ${mi + 1} (차이 ±${m.diff.toFixed(1)})</div>` : ''}
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              ${teamHtml('blue', cand.matches.length > 1 ? `TEAM ${mi*2+1} (BLUE)` : 'BLUE TEAM', 'text-sky-400', 'border-sky-500/30', m.blueTotal, m.blue)}
+              ${teamHtml('red', cand.matches.length > 1 ? `TEAM ${mi*2+2} (RED)` : 'RED TEAM', 'text-rose-400', 'border-rose-500/30', m.redTotal, m.red)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      board.querySelectorAll('[data-em]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const row = cand.matches[btn.dataset.em][btn.dataset.et].find(x => x.lane === btn.dataset.el);
+        if (!row) return;
+        editingRow = row;
+        document.getElementById('score-modal-desc').textContent = `${row.name} (${row.lane}) 점수 수정`;
+        document.getElementById('score-modal-input').value = row.score.toFixed(1);
+        document.getElementById('score-modal').classList.remove('hidden');
+        document.getElementById('score-modal').classList.add('flex');
+      }));
+
+      board.querySelectorAll('[data-sm]').forEach(card => card.addEventListener('click', () => {
+        const mi = Number(card.dataset.sm), team = card.dataset.st, lane = card.dataset.sl;
+        if (!swapPick) { swapPick = { mi, team, lane }; renderMatchupBoard(); return; }
+        if (swapPick.mi === mi && swapPick.team === team && swapPick.lane === lane) { swapPick = null; renderMatchupBoard(); return; }
+        const mA = cand.matches[swapPick.mi][swapPick.team], mB = cand.matches[mi][team];
+        const iA = mA.findIndex(x => x.lane === swapPick.lane), iB = mB.findIndex(x => x.lane === lane);
+        const a = mA[iA], b = mB[iB];
+        const sA = getEffectiveScore(getPlayerById(a.id), lane);
+        const sB = getEffectiveScore(getPlayerById(b.id), swapPick.lane);
+        mA[iA] = { ...b, lane: swapPick.lane, score: sB.score, isEstimated: sB.isEstimated };
+        mB[iB] = { ...a, lane: lane, score: sA.score, isEstimated: sA.isEstimated };
+        swapPick = null; renderMatchupBoard();
+        showToast(`${a.name} ↔ ${b.name} 스왑 완료!`);
+      }));
+    }
+
+    let editingRow = null;
+    document.getElementById('score-modal-cancel').addEventListener('click', () => {
+      document.getElementById('score-modal').classList.add('hidden');
+      document.getElementById('score-modal').classList.remove('flex');
+    });
+    document.getElementById('score-modal-apply').addEventListener('click', () => {
+      if (!editingRow) return;
+      const v = Math.max(0, Math.min(10, Number(document.getElementById('score-modal-input').value)));
+      if (Number.isNaN(v)) return;
+      editingRow.score = v; editingRow.isEstimated = false;
+      sessionScoreOverrides[`${editingRow.id}:${editingRow.lane}`] = v;
+      if (document.getElementById('score-modal-save-db').checked) {
+        const p = getPlayerById(editingRow.id);
+        if (p) { p.scores[editingRow.lane] = v; savePlayers(); }
+      }
+      hasEditedSinceBalance = true;
+      document.getElementById('score-modal').classList.add('hidden');
+      document.getElementById('score-modal').classList.remove('flex');
+      renderMatchupBoard();
+    });
+
+    // Coin Toss Logic
+    const tossModal = document.getElementById('toss-modal');
+    const tossCoin = document.getElementById('toss-coin');
+    const tossStatus = document.getElementById('toss-status');
+    const tossPick = document.getElementById('toss-pick');
+    let tossing = false;
+    const openToss = () => {
+      tossStatus.textContent = '동전을 눌러 던지세요!';
+      tossPick.classList.add('hidden');
+      tossCoin.style.transition = 'none';
+      tossCoin.style.transform = 'rotateX(0deg)';
+      tossModal.classList.remove('hidden'); tossModal.classList.add('flex');
+    };
+    const closeToss = () => { tossModal.classList.add('hidden'); tossModal.classList.remove('flex'); };
+    document.getElementById('btn-coin-toss').addEventListener('click', openToss);
+    document.getElementById('toss-later').addEventListener('click', closeToss);
+    const doThrow = () => {
+      if (tossing) return;
+      tossing = true;
+      tossPick.classList.add('hidden');
+      const winA = Math.random() < 0.5;
+      const spins = 1800 + (winA ? 0 : 180);
+      tossStatus.textContent = '빙글빙글...';
+      tossCoin.style.transition = 'transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      tossCoin.style.transform = `rotateX(${spins}deg)`;
+      setTimeout(() => {
+        tossing = false;
+        tossStatus.textContent = `결과: ${winA ? 'A (골드)' : 'B (실버)'} 승리! 진영을 선택하세요.`;
+        tossPick.classList.remove('hidden'); tossPick.classList.add('flex');
+      }, 1250);
+    };
+    document.getElementById('toss-throw').addEventListener('click', doThrow);
+    tossCoin.addEventListener('click', doThrow);
+    tossPick.querySelectorAll('[data-side]').forEach(btn => btn.addEventListener('click', () => {
+      showToast(`${btn.dataset.side === 'blue' ? '블루' : '레드'} 진영이 선택되었습니다!`);
+      closeToss();
+    }));
+
+    // Tier Editor
+    function renderEditor() {
+      const q = document.getElementById('editor-search').value.trim().toLowerCase();
+      const tbody = document.getElementById('editor-tbody');
+      tbody.innerHTML = players.filter(p => p.name.toLowerCase().includes(q)).map(p => `
+        <tr class="hover:bg-[#17203d]/60">
+          <td class="px-3 py-2 font-bold text-white">${p.name}</td>
+          ${LANES.map(l => `<td class="px-2 py-1.5 text-center"><input ${canEdit ? '' : 'disabled'} data-ed-id="${p.id}" data-ed-lane="${l}" type="number" step="0.5" min="0" max="10" value="${p.scores[l] ?? ''}" placeholder="-" class="no-spin w-16 rounded-lg border border-[#2a3865] bg-[#0b1020] px-1 py-1 text-center text-xs font-bold text-amber-300" /></td>`).join('')}
+          <td class="admin-only px-3 py-2 text-right"><button data-del-id="${p.id}" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[12px] font-bold text-rose-300">삭제</button></td>
+        </tr>
+      `).join('');
+      tbody.querySelectorAll('[data-ed-id]').forEach(inp => inp.addEventListener('change', () => {
+        const p = getPlayerById(inp.dataset.edId);
+        if (!p) return;
+        p.scores[inp.dataset.edLane] = inp.value.trim() === '' ? null : Math.max(0, Math.min(10, Number(inp.value)));
+        savePlayers(); updateSelectionUI(); showToast('저장되었습니다.');
+      }));
+      tbody.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.dataset.delId;
+        players = players.filter(x => x.id !== id);
+        selectedIds.delete(id); delete lockedLanes[id];
+        savePlayers(); renderEditor(); updateSelectionUI();
+      }));
+    }
+    document.getElementById('editor-search').addEventListener('input', renderEditor);
+    document.getElementById('btn-add-player').addEventListener('click', () => {
+      const name = document.getElementById('new-player-name').value.trim();
+      if (!name) return;
+      players.unshift({ id: 'p_' + Date.now(), name, scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: null } });
+      document.getElementById('new-player-name').value = '';
+      savePlayers(); renderEditor(); updateSelectionUI();
+    });
+    document.getElementById('btn-reset-db').addEventListener('click', () => {
+      players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+      selectedIds.clear(); lockedLanes = {}; sessionScoreOverrides = {};
+      savePlayers(); renderEditor(); updateSelectionUI(); showToast('초기 티어표로 복원되었습니다.');
+    });
+
+    // Discord Text
+    const buildTierText = () => {
+      const lines = ['```', '🏆 롤 내전 티어표 (0~10점)'];
+      LANES.forEach(l => {
+        const g = {};
+        players.forEach(p => { if (p.scores[l] != null) { const k = Number(p.scores[l]).toFixed(1); (g[k] ||= []).push(p.name); } });
+        lines.push(`[${l}]`);
+        Object.keys(g).sort((a,b) => Number(b)-Number(a)).forEach(k => lines.push(` ${k.padStart(4)} │ ${g[k].join(' ')}`));
+      });
+      lines.push('```');
+      return lines.join('\n');
+    };
+    const buildMatchText = () => {
+      if (!candidates.length) return '아직 매칭 결과가 없습니다.';
+      const c = candidates[activeCandidateIdx];
+      const out = ['```', '🏆 롤 내전 매칭 결과'];
+      c.matches.forEach((m, i) => {
+        if (c.matches.length > 1) out.push(`--- 경기 ${i+1} ---`);
+        out.push(`🔵 BLUE (${m.blueTotal.toFixed(1)}): ` + m.blue.map(r => `${r.lane} ${r.name}`).join(' / '));
+        out.push(`🔴 RED (${m.redTotal.toFixed(1)}): ` + m.red.map(r => `${r.lane} ${r.name}`).join(' / '));
+      });
+      out.push('```');
+      return out.join('\n');
+    };
+    const renderDiscordPreview = () => { document.getElementById('discord-tier-preview').textContent = buildTierText(); };
+    document.getElementById('btn-copy-matchup').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-match').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-tier').addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
+
+    // Share Code
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const code = encodeShareCode(players);
+      copyText(code, `공유 코드 복사됨 (${code.length}자)`);
+    });
+    const impModal = document.getElementById('import-modal');
+    const closeImp = () => { impModal.classList.add('hidden'); impModal.classList.remove('flex'); };
+    document.getElementById('btn-import-json').addEventListener('click', () => { impModal.classList.remove('hidden'); impModal.classList.add('flex'); });
+    document.getElementById('import-modal-close').addEventListener('click', closeImp);
+    document.getElementById('import-modal-cancel').addEventListener('click', closeImp);
+    document.getElementById('import-modal-apply').addEventListener('click', () => {
+      try {
+        players = decodeShareCode(document.getElementById('import-json-input').value);
+        savePlayers(); renderEditor(); updateSelectionUI(); closeImp(); showToast('불러오기 완료!');
+      } catch (e) { showToast('올바른 공유 코드가 아닙니다.'); }
+    });
+
+    // Firebase Bridge
+    window.__getLolPlayers = () => players;
+    window.__setLolPlayers = (next) => { players = next; };
+    window.__savePlayersLocal = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {} };
+    window.__onCloudSyncApplied = () => { renderEditor(); updateSelectionUI(); renderMatchupBoard(); };
+
+    // Init
+    updateSelectionUI();
+    renderMatchupBoard();
+  </script>
+
+  <!-- Firebase Realtime Sync (본인 firebaseConfig 입력 시 자동 활성화) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // GitHub Pages에서 실시간 DB를 쓰려면 아래 객체에 본인 Firebase 콘솔 값을 채우세요.
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMSFeX6xf2L4DwcN6Xq-feecJ8zShyevc",
+      authDomain: "lol-balancer-95013.firebaseapp.com",
+      projectId: "lol-balancer-95013",
+      storageBucket: "lol-balancer-95013.firebasestorage.app",
+      messagingSenderId: "1057507506679",
+      appId: "1:1057507506679:web:9050784c754af2f02ad6f2",
+      measurementId: "G-J4EM4ZDE8F"
+    };
+
+    const syncBadge = document.getElementById('sync-status-badge');
+    const setBadge = (cls, text) => {
+      if (!syncBadge) return;
+      syncBadge.className = `inline-flex items-center gap-1.5 rounded-full border whitespace-nowrap px-2.5 py-0.5 text-[12px] font-bold ${cls}`;
+      syncBadge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-current"></span>${text}`;
+    };
+
+    if (!firebaseConfig.apiKey) {
+      setBadge('border-amber-500/40 bg-amber-500/10 text-amber-300', '로컬 모드');
+    } else {
+      (async () => {
+        try {
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+          await signInAnonymously(auth);
+          const ref = doc(db, 'lol_tier_board', 'shared_players');
+          let applying = false;
+
+          window.__pushPlayersToCloud = async () => {
+            if (applying || !auth.currentUser) return;
+            await setDoc(ref, { players: JSON.stringify(window.__getLolPlayers()), updatedAt: Date.now(), updatedBy: auth.currentUser.uid });
+          };
+
+          onSnapshot(ref, (snap) => {
+            if (!snap.exists()) { window.__pushPlayersToCloud(); setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨'); return; }
+            const data = snap.data();
+            if (data?.players && data.players !== JSON.stringify(window.__getLolPlayers())) {
+              applying = true;
+              window.__setLolPlayers(JSON.parse(data.players));
+              window.__savePlayersLocal();
+              window.__onCloudSyncApplied();
+              applying = false;
+            }
+            setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
+          }, () => setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '동기화 오류'));
+        } catch (e) {
+          setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '오프라인');
+        }
+      })();
+    }
+  </script>
+</body>
+</html>
