@@ -1057,7 +1057,21 @@
 
           window.__pushPlayersToCloud = async () => {
             if (applying || !auth.currentUser) return;
-            await setDoc(ref, { players: JSON.stringify(window.__getLolPlayers()), updatedAt: Date.now(), updatedBy: auth.currentUser.uid });
+            try {
+              setBadge('border-amber-500/40 bg-amber-500/10 text-amber-300', '저장 중...');
+              await setDoc(ref, {
+                players: JSON.stringify(window.__getLolPlayers()),
+                updatedAt: Date.now(),
+                updatedBy: auth.currentUser.uid
+              });
+              setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
+            } catch (err) {
+              console.error('Firestore write failed:', err);
+              setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '저장 실패');
+              if (typeof showToast === 'function') {
+                showToast(`클라우드 저장 실패: ${err.code || err.message}`);
+              }
+            }
           };
 
           onSnapshot(ref, (snap) => {
@@ -1071,8 +1085,12 @@
               applying = false;
             }
             setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
-          }, () => setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '동기화 오류'));
+          }, (err) => {
+            console.error('Firestore snapshot failed:', err);
+            setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '동기화 오류');
+          });
         } catch (e) {
+          console.error('Firebase auth/init failed:', e);
           setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '오프라인');
         }
       })();
