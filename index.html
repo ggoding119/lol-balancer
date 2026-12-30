@@ -48,7 +48,7 @@
     ::-webkit-scrollbar-thumb:hover { background: #3f5291; }
   </style>
 </head>
-<body class="min-h-screen bg-[#0b1020] text-slate-100 can-edit">
+<body class="min-h-screen bg-[#0b1020] text-slate-100">
   <!-- Header -->
   <header class="z-30 border-b sm:sticky sm:top-0 border-[#1d2747] bg-[#0d1428]/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -129,6 +129,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btn-coin-toss" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-400/15 transition">코인토스</button>
+              <button id="btn-roulette" type="button" class="rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/15 px-3 py-2 text-xs font-extrabold text-fuchsia-200 hover:bg-fuchsia-500/25 transition">룰렛 (1·2명)</button>
+              <button id="btn-tier-guide" type="button" class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-sky-500/25 transition">티어 기준표</button>
               <button id="btn-balance" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">최적 밸런스 찾기</button>
               <button id="btn-copy-matchup" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">디스코드 복사</button>
             </div>
@@ -179,9 +181,11 @@
             <p class="text-xs text-slate-400">점수 수정 시 자동 저장됩니다. (Firebase 설정 시 실시간 동기화)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-export-json" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition">공유 코드 복사</button>
-            <button id="btn-import-json" type="button" class="admin-only rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition">공유 코드 불러오기</button>
-            <button id="btn-reset-db" type="button" class="admin-only rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">초기화</button>
+            <button id="btn-admin-lock" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition">관리자 잠금 해제</button>
+            <button id="btn-save-baseline" type="button" class="admin-only rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 transition">초기 티어표로 저장</button>
+            <button id="btn-load-baseline" type="button" class="admin-only rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-2 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25 transition">초기 티어표 불러오기</button>
+            <button id="btn-update-history" type="button" class="rounded-xl border border-violet-400/40 bg-violet-500/15 px-3 py-2 text-xs font-extrabold text-violet-300 hover:bg-violet-500/25 transition">업데이트 내역</button>
+            <button id="btn-lane-ranking" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition">순위표</button>
           </div>
         </div>
 
@@ -216,7 +220,7 @@
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="text-base font-extrabold text-white">디스코드 복붙용 포맷 출력</h2>
-            <p class="text-xs text-slate-400">티어표와 최근 매칭 결과를 디스코드 코드블록으로 복사할 수 있습니다.</p>
+            <p class="text-xs text-slate-400">현재 티어표와 최근 매칭 결과를 디스코드 코드블록으로 복사할 수 있습니다.</p>
           </div>
           <div class="flex gap-2">
             <button id="btn-copy-discord-tier" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">티어표 복사</button>
@@ -230,6 +234,127 @@
 
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 translate-y-4 rounded-xl border border-amber-400/40 bg-[#121930]/95 px-4 py-2.5 text-xs font-bold text-white opacity-0 shadow-2xl transition-all duration-200"></div>
+
+  <!-- Lane Ranking Modal -->
+  <div id="lane-ranking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-5xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">라인별 순위표</h3>
+          <p class="mt-0.5 text-xs text-slate-400">티어표에 등록된 점수를 기준으로 라인별 전체 순위를 모아봅니다.</p>
+        </div>
+        <button id="lane-ranking-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+
+      <div id="lane-ranking-tabs" class="mt-3 flex flex-wrap gap-1.5">
+        <button data-rank-lane="ALL" type="button" class="rank-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition">전체 라인</button>
+        <button data-rank-lane="TOP" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">TOP</button>
+        <button data-rank-lane="JGL" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">JGL</button>
+        <button data-rank-lane="MID" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">MID</button>
+        <button data-rank-lane="ADC" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">ADC</button>
+        <button data-rank-lane="SUP" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">SUP</button>
+      </div>
+
+      <div id="lane-ranking-body" class="mt-4 overflow-y-auto pr-1"></div>
+
+      <div class="mt-4 flex justify-end border-t border-[#232f55] pt-3">
+        <button id="lane-ranking-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tier Update History Modal -->
+  <div id="update-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">티어표 업데이트 내역</h3>
+          <p id="update-history-subtitle" class="mt-0.5 text-xs text-slate-400">하루 단위 기준점 대비 변경된 점수만 요약해 보여줍니다.</p>
+        </div>
+        <button id="update-history-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+
+      <div id="update-history-dates" class="mt-3 flex flex-wrap gap-1.5"></div>
+      <div id="update-history-body" class="mt-4 overflow-y-auto pr-1"></div>
+
+      <div class="mt-4 flex items-center justify-between gap-2 border-t border-[#232f55] pt-3">
+        <button id="update-history-reset-day" type="button" class="admin-only rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition">오늘 기준점 현재값으로 갱신</button>
+        <button id="update-history-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lane Tier Guide Modal -->
+  <div id="tier-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-4xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">라인별 점수-티어 기준표 (0~10점)</h3>
+          <p class="mt-0.5 text-xs text-slate-400">매칭 카드에 표시되는 SOOP 멸망전 기준 티어 구간입니다. (표에 없는 0.5 단위 점수도 동일 구간 판정 적용)</p>
+        </div>
+        <button id="tier-guide-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+
+      <div id="tier-guide-tabs" class="mt-3 flex flex-wrap gap-1.5">
+        <button data-guide-lane="ALL" type="button" class="guide-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition">전체 비교 (0~10)</button>
+        <button data-guide-lane="TOP" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">TOP</button>
+        <button data-guide-lane="JGL" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">JGL</button>
+        <button data-guide-lane="MID" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">MID</button>
+        <button data-guide-lane="ADC" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">ADC</button>
+        <button data-guide-lane="SUP" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">SUP</button>
+      </div>
+
+      <div id="tier-guide-body" class="mt-4 overflow-y-auto pr-1"></div>
+
+      <div class="mt-4 flex justify-end border-t border-[#232f55] pt-3">
+        <button id="tier-guide-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roulette Modal (1 or 2-player draw with exclude/restore) -->
+  <div id="roulette-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">멤버 룰렛 (1명 / 2명 추첨)</h3>
+          <p class="text-xs text-slate-400">선택된 멤버 중 제외할 인원을 끄고, 뽑을 인원 수(1명·2명)를 선택하세요.</p>
+        </div>
+        <button id="roulette-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+
+      <div class="mt-3 inline-flex rounded-xl border border-[#232f55] bg-[#0b1020] p-1">
+        <button data-roulette-count="1" type="button" class="roulette-count-btn rounded-lg px-3.5 py-1.5 text-xs font-extrabold text-slate-300 hover:text-white transition">1명 뽑기</button>
+        <button data-roulette-count="2" type="button" class="roulette-count-btn rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition">2명 뽑기</button>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px]">
+        <!-- Wheel Stage -->
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-[#232f55] bg-[#0b1020] p-4">
+          <div class="relative flex h-64 w-64 items-center justify-center">
+            <div class="absolute -top-2 z-10 h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-amber-400 drop-shadow"></div>
+            <canvas id="roulette-canvas" width="240" height="240" class="rounded-full shadow-xl"></canvas>
+          </div>
+          <p id="roulette-status" class="mt-3 text-center text-xs font-bold text-amber-300">룰렛을 돌려 2명을 뽑아보세요.</p>
+          <div id="roulette-winners" class="mt-2 flex flex-wrap justify-center gap-2"></div>
+        </div>
+
+        <!-- Participant Include/Exclude List -->
+        <div class="flex flex-col rounded-2xl border border-[#232f55] bg-[#0b1020] p-3">
+          <div class="flex items-center justify-between pb-2">
+            <span id="roulette-pool-count" class="text-xs font-extrabold text-white">대상: 0명</span>
+            <button id="roulette-restore-all" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:text-white transition">전체 포함</button>
+          </div>
+          <div id="roulette-member-list" class="max-h-56 space-y-1.5 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button id="roulette-copy" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-4 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">결과 복사</button>
+        <button id="roulette-spin" type="button" class="rounded-xl bg-amber-400 px-5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">2명 추첨 시작</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 3D Coin Toss Modal -->
   <div id="toss-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
@@ -296,6 +421,22 @@
   </div>
 
   <!-- Score Edit Modal -->
+  <div id="score-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">점수 직접 수정</h3>
+      <p id="score-modal-desc" class="mt-1 text-xs text-slate-300"></p>
+      <input id="score-modal-input" type="number" step="0.5" min="0" max="10" class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] px-3 py-2 text-center text-lg font-extrabold text-amber-300 focus:border-amber-400 focus:outline-none" />
+      <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+        <input id="score-modal-save-db" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
+        <span>티어표에도 영구 저장하기</span>
+      </label>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="score-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
+        <button id="score-modal-apply" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Line Preference Modal -->
   <div id="pref-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
@@ -329,9 +470,24 @@
     </div>
   </div>
 
+  <!-- Admin Unlock Modal -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">관리자 잠금 해제</h3>
+      <p class="mt-1 text-xs text-slate-400">티어표 수정 권한을 열려면 관리자 비밀번호를 입력하세요.</p>
+      <input id="admin-password-input" type="password" placeholder="비밀번호 입력" class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] px-3 py-2 text-center text-sm font-bold text-white focus:border-amber-400 focus:outline-none" />
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="admin-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
+        <button id="admin-modal-apply" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">잠금 해제</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const LANES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
     const STORAGE_KEY = 'lol_team_balancer_players_v2';
+    const BASELINE_STORAGE_KEY = 'lol_team_balancer_baseline_v1';
+    const HISTORY_STORAGE_KEY = 'lol_team_balancer_daily_history_v1';
     const SHARE_PREFIX = 'LOL1:';
 
     // Default 0~10 Tier Table (꼬마딩구리 기준)
@@ -382,9 +538,129 @@
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
     }
-
-    let canEdit = true;
+    let canEdit = false;
+    const ADMIN_PASSWORD = '1234'; // 원하는 비밀번호로 변경해서 사용하세요.
     let players = loadPlayers();
+    let baselinePlayers = null;
+    let dailySnapshots = loadDailySnapshots(); // { 'YYYY-MM-DD': { [playerId]: { name, scores } } }
+    let activeHistoryDate = null;
+    try {
+      const rawBase = localStorage.getItem(BASELINE_STORAGE_KEY);
+      if (rawBase) {
+        const parsedBase = JSON.parse(rawBase);
+        if (Array.isArray(parsedBase) && parsedBase.length > 0) baselinePlayers = parsedBase;
+      }
+    } catch (e) {}
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function snapshotFromPlayers(list) {
+      const map = {};
+      (list || []).forEach(p => {
+        const sc = {};
+        LANES.forEach(l => {
+          const v = p.scores?.[l];
+          sc[l] = (v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
+        });
+        map[p.id] = { name: p.name, scores: sc };
+      });
+      return map;
+    }
+
+    function loadDailySnapshots() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveDailySnapshots() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(dailySnapshots));
+      } catch (e) {}
+    }
+
+    function ensureTodaySnapshot(syncCloud = false) {
+      const today = getTodayDateKey();
+      if (!dailySnapshots[today]) {
+        const dates = Object.keys(dailySnapshots).sort();
+        const prevDate = dates[dates.length - 1];
+        // 어제까지 기록된 최종 상태가 있으면 오늘 시작 기준점으로 삼고, 없으면 현재 티어표로 시작
+        const baseMap = prevDate ? cloneSnapshotMap(dailySnapshots[prevDate]) : snapshotFromPlayers(players);
+        dailySnapshots[today] = baseMap;
+        saveDailySnapshots();
+        if (syncCloud && typeof window.__pushHistoryToCloud === 'function') {
+          window.__pushHistoryToCloud(dailySnapshots);
+        }
+      }
+      return today;
+    }
+
+    function cloneSnapshotMap(map) {
+      const out = {};
+      Object.keys(map || {}).forEach(id => {
+        const entry = map[id];
+        out[id] = {
+          name: entry.name,
+          scores: { ...entry.scores }
+        };
+      });
+      return out;
+    }
+
+    function computeDailyChanges(dateKey) {
+      const dates = Object.keys(dailySnapshots).sort();
+      const idx = dates.indexOf(dateKey);
+      if (idx === -1) return [];
+
+      const currentSnap = dailySnapshots[dateKey] || {};
+      const prevDate = idx > 0 ? dates[idx - 1] : null;
+      const prevSnap = prevDate ? (dailySnapshots[prevDate] || {}) : null;
+
+      // 오늘 기준점과 "현재 티어표"의 차이를 계산 (단, 과거 날짜를 볼 때는 그날 스냅샷 vs 전날 스냅샷)
+      const isToday = dateKey === getTodayDateKey();
+      const anchorSnap = isToday ? currentSnap : (prevSnap || currentSnap);
+      const targetMap = isToday ? snapshotFromPlayers(players) : currentSnap;
+
+      const allIds = new Set([...Object.keys(anchorSnap), ...Object.keys(targetMap)]);
+      const changes = [];
+
+      allIds.forEach(id => {
+        const aEntry = anchorSnap[id];
+        const tEntry = targetMap[id];
+        const name = tEntry?.name || aEntry?.name || id;
+        LANES.forEach(lane => {
+          const fromVal = aEntry?.scores?.[lane] ?? null;
+          const toVal = tEntry?.scores?.[lane] ?? null;
+          const fromNum = (fromVal === null || fromVal === undefined) ? null : Number(fromVal);
+          const toNum = (toVal === null || toVal === undefined) ? null : Number(toVal);
+          if (fromNum === toNum) return;
+          if (fromNum !== null && toNum !== null && Math.abs(fromNum - toNum) < 0.001) return;
+          changes.push({
+            id,
+            name,
+            lane,
+            from: fromNum,
+            to: toNum,
+            fromLabel: fromNum === null ? '-' : fromNum.toFixed(1),
+            toLabel: toNum === null ? '-' : toNum.toFixed(1),
+            delta: (fromNum !== null && toNum !== null) ? (toNum - fromNum) : null
+          });
+        });
+      });
+
+      return changes.sort((a, b) => a.name.localeCompare(b.name, 'ko') || LANES.indexOf(a.lane) - LANES.indexOf(b.lane));
+    }
     let selectedIds = new Set();
     let mode = 'free'; // 'free' | 'hybrid' | 'fixed'
     let lockedLanes = {};
@@ -395,6 +671,11 @@
     let activeCandidateIdx = 0;
     let swapPick = null; // { matchIdx, team, lane }
     let hasEditedSinceBalance = false;
+    let rouletteExcludedIds = new Set(); // IDs excluded from roulette (can be toggled back)
+    let rouletteDrawCount = 2; // 1 | 2
+    let rouletteWinners = [];
+    let rouletteSpinning = false;
+    let rouletteAngle = 0;
 
     const PREF_DAY_KEY = 'lol_pref_day_v1';
     function getPrefDayKey() {
@@ -453,6 +734,13 @@
     window.__setCanEdit = (flag) => {
       canEdit = !!flag;
       document.body.classList.toggle('can-edit', canEdit);
+      const lockBtn = document.getElementById('btn-admin-lock');
+      if (lockBtn) {
+        lockBtn.textContent = canEdit ? '관리자 잠그기' : '관리자 잠금 해제';
+        lockBtn.className = canEdit
+          ? 'rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/30 transition'
+          : 'rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition';
+      }
       renderEditor();
     };
 
@@ -463,6 +751,7 @@
 
     function showToast(msg) {
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = msg;
       el.classList.remove('opacity-0', 'translate-y-4');
       el.classList.add('opacity-100', 'translate-y-0');
@@ -514,6 +803,156 @@
     }
 
     const getPlayerById = (id) => players.find(p => p.id === id);
+
+    // 1단위(0~10) 기준 라인별 티어 시퀀스 (1점 차이 = 2단계 간격)
+    const TIER_LADDER = [
+      { tier: '챌', badgeClass: 'border-amber-300/80 bg-amber-400/25 text-amber-200' },
+      { tier: '그마 상위', badgeClass: 'border-amber-400/70 bg-amber-500/20 text-amber-200' },
+      { tier: '그마', badgeClass: 'border-rose-400/60 bg-rose-500/20 text-rose-200' },
+      { tier: '마스터 상위', badgeClass: 'border-violet-400/60 bg-violet-500/20 text-violet-200' },
+      { tier: '마스터 중하위', badgeClass: 'border-purple-400/60 bg-purple-500/20 text-purple-200' },
+      { tier: '마스터 하', badgeClass: 'border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200' },
+      { tier: '마빵', badgeClass: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
+      { tier: '다이아 상', badgeClass: 'border-sky-400/60 bg-sky-500/20 text-sky-200' },
+      { tier: '다이아 중', badgeClass: 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' },
+      { tier: '다이아 하', badgeClass: 'border-teal-400/50 bg-teal-500/15 text-teal-200' },
+      { tier: '에메 상', badgeClass: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' },
+      { tier: '에메 상 미만*', badgeClass: 'border-slate-500/50 bg-slate-700/40 text-slate-300' }
+    ];
+
+    // 각 라인에서 챌(인덱스 0)이 위치하는 1단위 점수 기준
+    const LANE_CHALLENGER_SCORE = {
+      TOP: 10,
+      JGL: 10,
+      MID: 10,
+      ADC: 10,
+      SUP: 6
+    };
+
+    // 라인별 앵커(점수 -> TIER_LADDER 인덱스) 매핑: 애매하면 위 티어(작은 인덱스) 우선
+    const LANE_TIER_ANCHORS = {
+      SUP: [
+        { score: 6, idx: 0 }, // 챌
+        { score: 5, idx: 2 }, // 그마
+        { score: 4, idx: 4 }  // 마스터 중하위
+      ],
+      ADC: [
+        { score: 10, idx: 0 }, // 챌
+        { score: 6, idx: 3 }   // 마스터 상위
+      ],
+      TOP: [
+        { score: 10, idx: 0 },  // 챌
+        { score: 8.5, idx: 2 }, // 그마
+        { score: 4, idx: 6 }    // 마빵
+      ],
+      JGL: [
+        { score: 10, idx: 0 },  // 챌
+        { score: 9, idx: 1 },   // 그마 상위
+        { score: 7.5, idx: 3 }, // 마스터 상위
+        { score: 5.5, idx: 6 }  // 마빵
+      ],
+      MID: [
+        { score: 10, idx: 0 }, // 챌
+        { score: 9, idx: 1 },  // 그마 상위
+        { score: 6, idx: 3 }   // 마스터 상위
+      ]
+    };
+
+    function getSoopTierLabel(score, lane = null) {
+      const s = Number(score);
+      const targetLane = LANES.includes(lane) ? lane : 'TOP';
+      const baseScore = LANE_CHALLENGER_SCORE[targetLane] ?? 9;
+      const roundedScore = Math.max(0, Math.min(10, Math.round(s)));
+
+      // 챌 기준점보다 높은 점수(예: SUP 7~10)는 X 처리
+      if (s > baseScore + 0.001) {
+        return { tier: 'X', isEmpty: true, badgeClass: 'border-slate-700/70 bg-slate-900/70 text-slate-500' };
+      }
+
+      const anchors = LANE_TIER_ANCHORS[targetLane];
+      let ladderIdx;
+      let overlapIdx = null;
+
+      if (anchors && anchors.length >= 2) {
+        // 정확한 앵커 일치 여부 먼저 확인
+        const exact = anchors.find(a => Math.abs(a.score - s) < 0.001);
+        if (exact) {
+          ladderIdx = exact.idx;
+        } else if (s >= anchors[0].score) {
+          ladderIdx = anchors[0].idx;
+        } else if (s <= anchors[anchors.length - 1].score) {
+          const last = anchors[anchors.length - 1];
+          const prev = anchors[anchors.length - 2];
+          const slope = (last.idx - prev.idx) / (last.score - prev.score || 1);
+          const rawIdx = last.idx + (s - last.score) * slope;
+          ladderIdx = Math.floor(rawIdx);
+          const ceilIdx = Math.ceil(rawIdx);
+          if (ceilIdx > ladderIdx) overlapIdx = ceilIdx;
+        } else {
+          // 두 앵커 사이 선형 보간 후 경계가 걸치면 윗티어~아랫티어 범위 표기
+          ladderIdx = TIER_LADDER.length - 1;
+          for (let i = 0; i < anchors.length - 1; i++) {
+            const hi = anchors[i];
+            const lo = anchors[i + 1];
+            if (s <= hi.score && s >= lo.score) {
+              const ratio = (hi.score - s) / (hi.score - lo.score || 1);
+              const exactIdx = hi.idx + ratio * (lo.idx - hi.idx);
+              ladderIdx = Math.floor(exactIdx);
+              const ceilIdx = Math.ceil(exactIdx);
+              if (ceilIdx > ladderIdx) overlapIdx = ceilIdx;
+              break;
+            }
+          }
+        }
+      } else {
+        ladderIdx = (baseScore - roundedScore) * 2;
+      }
+
+      ladderIdx = Math.min(TIER_LADDER.length - 1, Math.max(0, ladderIdx));
+      const entry = TIER_LADDER[ladderIdx];
+      if (overlapIdx !== null) {
+        const clampedOverlap = Math.min(TIER_LADDER.length - 1, Math.max(0, overlapIdx));
+        const lowEntry = TIER_LADDER[clampedOverlap];
+        if (lowEntry && lowEntry.tier !== entry.tier) {
+          return {
+            tier: `${entry.tier}~${lowEntry.tier}`,
+            isEmpty: false,
+            badgeClass: entry.badgeClass
+          };
+        }
+      }
+      return { tier: entry.tier, isEmpty: false, badgeClass: entry.badgeClass };
+    }
+
+    function getLaneTierInfo(playerId, lane, score) {
+      const numericScore = Number(score);
+      const soop = getSoopTierLabel(numericScore, lane);
+
+      const entries = players
+        .map(p => {
+          const override = sessionScoreOverrides[`${p.id}:${lane}`];
+          const raw = override !== undefined ? Number(override) : p.scores?.[lane];
+          if (raw === null || raw === undefined || Number.isNaN(Number(raw))) return null;
+          return { id: p.id, score: Number(raw) };
+        })
+        .filter(Boolean);
+
+      if (!entries.length) {
+        return { label: `${soop.tier}`, rank: null, total: 0, badgeClass: soop.badgeClass };
+      }
+
+      const sorted = [...entries].sort((a, b) => b.score - a.score);
+      const rank = sorted.findIndex(e => e.id === playerId && Math.abs(e.score - numericScore) < 0.001);
+      const resolvedRank = rank >= 0 ? rank + 1 : (sorted.filter(e => e.score > numericScore).length + 1);
+      const total = sorted.length;
+
+      return {
+        label: `${soop.tier} · ${resolvedRank}/${total}위`,
+        rank: resolvedRank,
+        total,
+        badgeClass: soop.badgeClass
+      };
+    }
 
     function estimateScore(player) {
       const vals = LANES.map(l => player.scores[l]).filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v))).map(Number);
@@ -746,7 +1185,7 @@
         `;
       }).join('');
 
-      chipsEl.querySelectorAll('[data-pref-id]').forEach(b => b.addEventListener('click', () => openPrefModal(b.dataset.pref-id || b.getAttribute('data-pref-id'))));
+      chipsEl.querySelectorAll('[data-pref-id]').forEach(b => b.addEventListener('click', () => openPrefModal(b.dataset.prefId)));
       chipsEl.querySelectorAll('[data-remove-id]').forEach(b => b.addEventListener('click', () => {
         selectedIds.delete(b.dataset.removeId);
         delete lockedLanes[b.dataset.removeId];
@@ -967,18 +1406,31 @@
             <div class="mt-2.5 space-y-1.5">
               ${rows.map(r => {
                 const picked = swapPick && swapPick.mi === mi && swapPick.team === teamKey && swapPick.lane === r.lane;
+                const oppRow = (teamKey === 'blue' ? m.red : m.blue).find(x => x.lane === r.lane);
+                const laneDelta = oppRow ? Math.round((r.score - oppRow.score) * 10) / 10 : 0;
+                const deltaText = laneDelta > 0 ? `+${laneDelta.toFixed(1)}` : laneDelta.toFixed(1);
+                const deltaCls = laneDelta > 0
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                  : laneDelta < 0
+                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                    : 'border-slate-600/50 bg-slate-800/70 text-slate-300';
+                const tierInfo = getLaneTierInfo(r.id, r.lane, r.score);
                 return `
-                  <div data-sm="${mi}" data-st="${teamKey}" data-sl="${r.lane}" class="flex cursor-pointer items-center justify-between rounded-xl border ${picked ? 'border-amber-400 bg-amber-400/10' : 'border-[#1d2747] bg-[#131b36] hover:border-[#324478]'} px-3 py-2 transition">
-                    <div class="flex items-center gap-2">
+                  <div data-sm="${mi}" data-st="${teamKey}" data-sl="${r.lane}" class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border ${picked ? 'border-amber-400 bg-amber-400/10' : 'border-[#1d2747] bg-[#131b36] hover:border-[#324478]'} px-3 py-2 transition">
+                    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
                       <span class="w-11 rounded-md bg-[#1d284a] py-0.5 text-center text-[12px] font-extrabold text-slate-300">${r.lane}</span>
                       <span class="text-xs font-bold text-white">${r.name}</span>
+                      <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${tierInfo.badgeClass}" title="SOOP 멸망전 기준 티어 및 해당 라인 등록 인원 내 순위">${tierInfo.label}</span>
                       ${r.pref === 'primary' ? '<span class="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-950">주</span>' : ''}
                       ${r.pref === 'secondary' ? '<span class="rounded bg-sky-500 px-1 text-[10px] font-black text-white">부</span>' : ''}
                       ${r.pref === 'avoid' ? '<span class="rounded bg-rose-500/25 border border-rose-500/50 px-1 text-[10px] font-bold text-rose-300">비선호</span>' : ''}
                       ${r.isEstimated ? '<span class="rounded bg-slate-700 px-1 text-[12px] text-amber-300">추정</span>' : ''}
                       ${r.isLocked ? '<span class="text-[12px]" title="고정">🔒</span>' : ''}
                     </div>
-                    <button data-em="${mi}" data-et="${teamKey}" data-el="${r.lane}" type="button" class="rounded-lg border border-[#334375] bg-[#0b1020] px-2.5 py-0.5 text-xs font-extrabold text-amber-300 hover:border-amber-400">${r.score.toFixed(1)}</button>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${deltaCls}" title="상대 라이너 대비 점수 차">${deltaText}</span>
+                      <button data-em="${mi}" data-et="${teamKey}" data-el="${r.lane}" type="button" class="rounded-lg border border-[#334375] bg-[#0b1020] px-2.5 py-0.5 text-xs font-extrabold text-amber-300 hover:border-amber-400">${r.score.toFixed(1)}</button>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -1082,6 +1534,373 @@
       closeToss();
     }));
 
+    // Roulette Logic (Select 2 players from selected members, toggle exclude/include)
+    const rouletteModal = document.getElementById('roulette-modal');
+    const rouletteCanvas = document.getElementById('roulette-canvas');
+    const rouletteCtx = rouletteCanvas.getContext('2d');
+    const ROULETTE_COLORS = ['#2563eb', '#0ea5e9', '#7c3aed', '#db2777', '#d97706', '#059669', '#4f46e5', '#e11d48', '#0d9488', '#ca8a04'];
+
+    function getRouletteCandidates() {
+      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      return selectedList.filter(p => !rouletteExcludedIds.has(p.id));
+    }
+
+    function drawRouletteWheel(angleRad = 0, highlightIds = new Set()) {
+      const list = getRouletteCandidates();
+      const cx = rouletteCanvas.width / 2;
+      const cy = rouletteCanvas.height / 2;
+      const r = cx - 4;
+      rouletteCtx.clearRect(0, 0, rouletteCanvas.width, rouletteCanvas.height);
+
+      if (!list.length) {
+        rouletteCtx.fillStyle = '#182242';
+        rouletteCtx.beginPath();
+        rouletteCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        rouletteCtx.fill();
+        rouletteCtx.fillStyle = '#94a3b8';
+        rouletteCtx.font = 'bold 14px Inter, sans-serif';
+        rouletteCtx.textAlign = 'center';
+        rouletteCtx.textBaseline = 'middle';
+        rouletteCtx.fillText('대상 없음', cx, cy);
+        return;
+      }
+
+      const slice = (Math.PI * 2) / list.length;
+      list.forEach((p, idx) => {
+        const start = angleRad + idx * slice - Math.PI / 2;
+        const end = start + slice;
+        const isWin = highlightIds.has(p.id);
+
+        rouletteCtx.beginPath();
+        rouletteCtx.moveTo(cx, cy);
+        rouletteCtx.arc(cx, cy, r, start, end);
+        rouletteCtx.closePath();
+        rouletteCtx.fillStyle = isWin ? '#facc15' : ROULETTE_COLORS[idx % ROULETTE_COLORS.length];
+        rouletteCtx.fill();
+        rouletteCtx.strokeStyle = '#0b1020';
+        rouletteCtx.lineWidth = 2;
+        rouletteCtx.stroke();
+
+        rouletteCtx.save();
+        rouletteCtx.translate(cx, cy);
+        rouletteCtx.rotate(start + slice / 2);
+        rouletteCtx.textAlign = 'right';
+        rouletteCtx.textBaseline = 'middle';
+        rouletteCtx.fillStyle = isWin ? '#0f172a' : '#ffffff';
+        rouletteCtx.font = 'bold 12px Inter, sans-serif';
+        rouletteCtx.fillText(p.name, r - 12, 0);
+        rouletteCtx.restore();
+      });
+
+      rouletteCtx.beginPath();
+      rouletteCtx.arc(cx, cy, 24, 0, Math.PI * 2);
+      rouletteCtx.fillStyle = '#0f172a';
+      rouletteCtx.fill();
+      rouletteCtx.strokeStyle = '#fbbf24';
+      rouletteCtx.lineWidth = 2;
+      rouletteCtx.stroke();
+    }
+
+    function renderRouletteMemberList() {
+      const listEl = document.getElementById('roulette-member-list');
+      const countEl = document.getElementById('roulette-pool-count');
+      const spinBtn = document.getElementById('roulette-spin');
+      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+
+      // Clean up exclusions for players that are no longer selected
+      Array.from(rouletteExcludedIds).forEach(id => {
+        if (!selectedIds.has(id)) rouletteExcludedIds.delete(id);
+      });
+
+      const activeList = getRouletteCandidates();
+      countEl.textContent = `대상: ${activeList.length} / ${selectedList.length}명`;
+      spinBtn.disabled = rouletteSpinning || activeList.length < rouletteDrawCount;
+      spinBtn.textContent = `${rouletteDrawCount}명 추첨 시작`;
+
+      document.querySelectorAll('.roulette-count-btn').forEach(btn => {
+        const isActive = Number(btn.dataset.rouletteCount) === rouletteDrawCount;
+        btn.className = isActive
+          ? 'roulette-count-btn rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition'
+          : 'roulette-count-btn rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
+      });
+
+      if (!selectedList.length) {
+        listEl.innerHTML = `<div class="rounded-lg border border-dashed border-[#2a3865] p-3 text-center text-xs text-slate-400">먼저 참가자에서 멤버를 선택하세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = selectedList.map(p => {
+        const excluded = rouletteExcludedIds.has(p.id);
+        return `
+          <div class="flex items-center justify-between rounded-lg border ${excluded ? 'border-rose-500/30 bg-rose-500/10 opacity-70' : 'border-[#232f55] bg-[#121930]'} px-2.5 py-1.5 text-xs">
+            <span class="font-bold ${excluded ? 'line-through text-slate-400' : 'text-white'}">${p.name}</span>
+            <button data-r-toggle="${p.id}" type="button" class="rounded px-2 py-0.5 text-[11px] font-bold transition ${excluded ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'}">
+              ${excluded ? '다시 추가' : '제외'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-r-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (rouletteSpinning) return;
+          const id = btn.dataset.rToggle;
+          if (rouletteExcludedIds.has(id)) rouletteExcludedIds.delete(id);
+          else rouletteExcludedIds.add(id);
+          rouletteWinners = [];
+          document.getElementById('roulette-winners').innerHTML = '';
+          renderRouletteMemberList();
+          drawRouletteWheel(rouletteAngle);
+        });
+      });
+    }
+
+    function renderRouletteWinners() {
+      const box = document.getElementById('roulette-winners');
+      if (!rouletteWinners.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = rouletteWinners.map((w, i) => `
+        <span class="rounded-full border border-amber-400/60 bg-amber-400/20 px-3 py-1 text-xs font-black text-amber-200">${i + 1}번: ${w.name}</span>
+      `).join('');
+    }
+
+    function spinSingleWinner(pool, startAngle, targetIdx) {
+      return new Promise((resolve) => {
+        const slice = (Math.PI * 2) / pool.length;
+        const targetCenter = targetIdx * slice + slice / 2;
+        const desiredMod = (Math.PI * 2 - (targetCenter % (Math.PI * 2))) % (Math.PI * 2);
+        const currentMod = ((startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = desiredMod - currentMod;
+        if (delta < 0) delta += Math.PI * 2;
+        const finalAngle = startAngle + Math.PI * 2 * 5 + delta;
+        const duration = 1400;
+        const t0 = performance.now();
+
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const cur = startAngle + (finalAngle - startAngle) * ease;
+          drawRouletteWheel(cur, new Set(rouletteWinners.map(x => x.id)));
+          if (p < 1) requestAnimationFrame(step);
+          else {
+            rouletteAngle = finalAngle % (Math.PI * 2);
+            resolve(pool[targetIdx]);
+          }
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    function openRouletteModal() {
+      if (selectedIds.size === 0) {
+        showToast('먼저 참가자에서 멤버를 선택해 주세요.');
+        return;
+      }
+      rouletteWinners = [];
+      document.getElementById('roulette-status').textContent = `룰렛을 돌려 ${rouletteDrawCount}명을 뽑아보세요.`;
+      renderRouletteWinners();
+      renderRouletteMemberList();
+      drawRouletteWheel(rouletteAngle);
+      rouletteModal.classList.remove('hidden');
+      rouletteModal.classList.add('flex');
+    }
+
+    const closeRouletteModal = () => {
+      if (rouletteSpinning) return;
+      rouletteModal.classList.add('hidden');
+      rouletteModal.classList.remove('flex');
+    };
+
+    document.querySelectorAll('.roulette-count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (rouletteSpinning) return;
+        rouletteDrawCount = Number(btn.dataset.rouletteCount) === 1 ? 1 : 2;
+        rouletteWinners = [];
+        document.getElementById('roulette-status').textContent = `룰렛을 돌려 ${rouletteDrawCount}명을 뽑아보세요.`;
+        renderRouletteWinners();
+        renderRouletteMemberList();
+        drawRouletteWheel(rouletteAngle);
+      });
+    });
+
+    document.getElementById('btn-roulette').addEventListener('click', openRouletteModal);
+    document.getElementById('roulette-close').addEventListener('click', closeRouletteModal);
+    rouletteModal.addEventListener('click', (e) => { if (e.target === rouletteModal) closeRouletteModal(); });
+
+    document.getElementById('roulette-restore-all').addEventListener('click', () => {
+      if (rouletteSpinning) return;
+      rouletteExcludedIds.clear();
+      rouletteWinners = [];
+      renderRouletteWinners();
+      renderRouletteMemberList();
+      drawRouletteWheel(rouletteAngle);
+    });
+
+    document.getElementById('roulette-spin').addEventListener('click', async () => {
+      const pool = getRouletteCandidates();
+      if (pool.length < rouletteDrawCount || rouletteSpinning) return;
+      rouletteSpinning = true;
+      rouletteWinners = [];
+      renderRouletteWinners();
+      renderRouletteMemberList();
+
+      const idx1 = Math.floor(Math.random() * pool.length);
+      document.getElementById('roulette-status').textContent = rouletteDrawCount === 1 ? '당첨자 추첨 중...' : '1번째 당첨자 추첨 중...';
+      const w1 = await spinSingleWinner(pool, rouletteAngle, idx1);
+      rouletteWinners = [w1];
+      renderRouletteWinners();
+      drawRouletteWheel(rouletteAngle, new Set([w1.id]));
+
+      if (rouletteDrawCount === 2) {
+        let idx2 = Math.floor(Math.random() * pool.length);
+        if (idx2 === idx1) idx2 = (idx1 + 1) % pool.length;
+        document.getElementById('roulette-status').textContent = '2번째 당첨자 추첨 중...';
+        const w2 = await spinSingleWinner(pool, rouletteAngle, idx2);
+        rouletteWinners = [w1, w2];
+        renderRouletteWinners();
+        drawRouletteWheel(rouletteAngle, new Set([w1.id, w2.id]));
+        document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}, ${w2.name}`;
+      } else {
+        document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}`;
+      }
+
+      rouletteSpinning = false;
+      renderRouletteMemberList();
+    });
+
+    document.getElementById('roulette-copy').addEventListener('click', () => {
+      if (rouletteWinners.length < rouletteDrawCount) {
+        showToast(`먼저 ${rouletteDrawCount}명을 추첨해 주세요.`);
+        return;
+      }
+      const names = rouletteWinners.map(w => w.name).join(', ');
+      copyText(`🎲 룰렛 추첨 결과 (${rouletteDrawCount}명): ${names}`, '룰렛 결과가 복사되었습니다!');
+    });
+
+    document.getElementById('roulette-spin').addEventListener('click', async () => {
+      const pool = getRouletteCandidates();
+      if (pool.length < 2 || rouletteSpinning) return;
+      rouletteSpinning = true;
+      rouletteWinners = [];
+      renderRouletteWinners();
+      renderRouletteMemberList();
+
+      const idx1 = Math.floor(Math.random() * pool.length);
+      document.getElementById('roulette-status').textContent = '1번째 당첨자 추첨 중...';
+      const w1 = await spinSingleWinner(pool, rouletteAngle, idx1);
+      rouletteWinners = [w1];
+      renderRouletteWinners();
+      drawRouletteWheel(rouletteAngle, new Set([w1.id]));
+
+      let idx2 = Math.floor(Math.random() * pool.length);
+      if (idx2 === idx1) idx2 = (idx1 + 1) % pool.length;
+      document.getElementById('roulette-status').textContent = '2번째 당첨자 추첨 중...';
+      const w2 = await spinSingleWinner(pool, rouletteAngle, idx2);
+      rouletteWinners = [w1, w2];
+      renderRouletteWinners();
+      drawRouletteWheel(rouletteAngle, new Set([w1.id, w2.id]));
+
+      document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}, ${w2.name}`;
+      rouletteSpinning = false;
+      renderRouletteMemberList();
+    });
+
+    document.getElementById('roulette-copy').addEventListener('click', () => {
+      if (rouletteWinners.length < 2) {
+        showToast('먼저 2명을 추첨해 주세요.');
+        return;
+      }
+      copyText(`🎲 룰렛 추첨 결과: ${rouletteWinners[0].name}, ${rouletteWinners[1].name}`, '룰렛 결과가 복사되었습니다!');
+    });
+
+    // Lane Tier Guide Modal
+    const tierGuideModal = document.getElementById('tier-guide-modal');
+    let activeGuideLane = 'ALL';
+
+    const GUIDE_SCORES_DESC = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
+
+    function renderTierGuide() {
+      const body = document.getElementById('tier-guide-body');
+      document.querySelectorAll('.guide-lane-btn').forEach(btn => {
+        const isOn = btn.dataset.guideLane === activeGuideLane;
+        btn.className = isOn
+          ? 'guide-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition'
+          : 'guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
+      });
+
+      if (activeGuideLane === 'ALL') {
+        body.innerHTML = `
+          <div class="overflow-x-auto rounded-xl border border-[#232f55] bg-[#0b1020]">
+            <table class="w-full min-w-[640px] border-collapse text-center text-xs">
+              <thead>
+                <tr class="border-b border-[#232f55] bg-[#11182f] text-slate-300">
+                  <th class="px-3 py-2.5 font-extrabold">점수</th>
+                  ${LANES.map(l => `<th class="px-2 py-2.5 font-extrabold">${l}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#1a2342]">
+                ${GUIDE_SCORES_DESC.map(sc => `
+                  <tr class="hover:bg-[#131b36]">
+                    <td class="px-3 py-2 font-black text-amber-300">${sc}</td>
+                    ${LANES.map(l => {
+                      const info = getSoopTierLabel(sc, l);
+                      return `<td class="px-2 py-2"><span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${info.badgeClass}">${info.tier}</span></td>`;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      const chalScore = LANE_CHALLENGER_SCORE[activeGuideLane] ?? 9;
+      body.innerHTML = `
+        <div class="space-y-2">
+          ${GUIDE_SCORES_DESC.map(sc => {
+            const info = getSoopTierLabel(sc, activeGuideLane);
+            const note = info.isEmpty
+              ? `${activeGuideLane} 챌 기준(${chalScore}점)보다 위 구간`
+              : sc === chalScore
+                ? `${activeGuideLane} 챌 기준점`
+                : `챌 기준 대비 ${chalScore - sc}점 차이 (${(chalScore - sc) * 2}단계)`;
+            return `
+              <div class="flex flex-col justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-4 py-3 sm:flex-row sm:items-center">
+                <div class="flex items-center gap-3">
+                  <span class="w-14 rounded-lg bg-[#152042] px-2.5 py-1 text-center text-xs font-black text-amber-300">${sc}점</span>
+                  <span class="rounded-md border px-2.5 py-0.5 text-xs font-extrabold ${info.badgeClass}">${info.tier}</span>
+                </div>
+                <span class="text-xs text-slate-400">${note}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    const openTierGuide = () => {
+      renderTierGuide();
+      tierGuideModal.classList.remove('hidden');
+      tierGuideModal.classList.add('flex');
+    };
+    const closeTierGuide = () => {
+      tierGuideModal.classList.add('hidden');
+      tierGuideModal.classList.remove('flex');
+    };
+    document.getElementById('btn-tier-guide').addEventListener('click', openTierGuide);
+    document.getElementById('tier-guide-close').addEventListener('click', closeTierGuide);
+    document.getElementById('tier-guide-ok').addEventListener('click', closeTierGuide);
+    tierGuideModal.addEventListener('click', (e) => { if (e.target === tierGuideModal) closeTierGuide(); });
+    document.querySelectorAll('.guide-lane-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeGuideLane = btn.dataset.guideLane;
+        renderTierGuide();
+      });
+    });
+
     // Tier Editor
     function renderEditor() {
       const q = document.getElementById('editor-search').value.trim().toLowerCase();
@@ -1089,35 +1908,286 @@
       tbody.innerHTML = players.filter(p => p.name.toLowerCase().includes(q)).map(p => `
         <tr class="hover:bg-[#17203d]/60">
           <td class="px-3 py-2 font-bold text-white">${p.name}</td>
-          ${LANES.map(l => `<td class="px-2 py-1.5 text-center"><input ${canEdit ? '' : 'disabled'} data-ed-id="${p.id}" data-ed-lane="${l}" type="number" step="0.5" min="0" max="10" value="${p.scores[l] ?? ''}" placeholder="-" class="no-spin w-16 rounded-lg border border-[#2a3865] bg-[#0b1020] px-1 py-1 text-center text-xs font-bold text-amber-300" /></td>`).join('')}
+          ${LANES.map(l => {
+            const val = p.scores[l];
+            const hasScore = val !== null && val !== undefined && !Number.isNaN(Number(val));
+            const tierInfo = hasScore ? getLaneTierInfo(p.id, l, Number(val)) : null;
+            const rankText = tierInfo && tierInfo.rank ? `${tierInfo.rank}/${tierInfo.total}위` : '-';
+            return `<td class="px-2 py-1.5 text-center">
+              <div class="flex flex-col items-center gap-0.5">
+                <input ${canEdit ? '' : 'disabled'} data-ed-id="${p.id}" data-ed-lane="${l}" type="number" step="0.5" min="0" max="10" value="${val ?? ''}" placeholder="-" class="no-spin w-16 rounded-lg border border-[#2a3865] bg-[#0b1020] px-1 py-1 text-center text-xs font-bold text-amber-300" />
+                <span class="text-[11px] font-semibold ${hasScore ? 'text-sky-300' : 'text-slate-600'}">${rankText}</span>
+              </div>
+            </td>`;
+          }).join('')}
           <td class="admin-only px-3 py-2 text-right"><button data-del-id="${p.id}" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[12px] font-bold text-rose-300">삭제</button></td>
         </tr>
       `).join('');
       tbody.querySelectorAll('[data-ed-id]').forEach(inp => inp.addEventListener('change', () => {
+        if (!canEdit) return;
         const p = getPlayerById(inp.dataset.edId);
         if (!p) return;
         p.scores[inp.dataset.edLane] = inp.value.trim() === '' ? null : Math.max(0, Math.min(10, Number(inp.value)));
-        savePlayers(); updateSelectionUI(); showToast('저장되었습니다.');
+        savePlayers(); renderEditor(); updateSelectionUI(); showToast('저장되었습니다.');
       }));
       tbody.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', () => {
+        if (!canEdit) return;
         const id = btn.dataset.delId;
         players = players.filter(x => x.id !== id);
         selectedIds.delete(id); delete lockedLanes[id];
         savePlayers(); renderEditor(); updateSelectionUI();
       }));
     }
-    document.getElementById('editor-search').addEventListener('input', renderEditor);
-    document.getElementById('btn-add-player').addEventListener('click', () => {
-      const name = document.getElementById('new-player-name').value.trim();
-      if (!name) return;
-      players.unshift({ id: 'p_' + Date.now(), name, scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: null } });
-      document.getElementById('new-player-name').value = '';
-      savePlayers(); renderEditor(); updateSelectionUI();
+    const adminModal = document.getElementById('admin-modal');
+    const closeAdminModal = () => {
+      adminModal.classList.add('hidden');
+      adminModal.classList.remove('flex');
+      document.getElementById('admin-password-input').value = '';
+    };
+    document.getElementById('btn-admin-lock')?.addEventListener('click', () => {
+      if (canEdit) {
+        window.__setCanEdit(false);
+        showToast('티어표가 읽기 전용으로 잠겼습니다.');
+      } else {
+        adminModal.classList.remove('hidden');
+        adminModal.classList.add('flex');
+        document.getElementById('admin-password-input').focus();
+      }
     });
-    document.getElementById('btn-reset-db').addEventListener('click', () => {
-      players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
-      selectedIds.clear(); lockedLanes = {}; sessionScoreOverrides = {};
-      savePlayers(); renderEditor(); updateSelectionUI(); showToast('초기 티어표로 복원되었습니다.');
+    document.getElementById('admin-modal-cancel')?.addEventListener('click', closeAdminModal);
+    document.getElementById('admin-modal-apply')?.addEventListener('click', () => {
+      const pw = document.getElementById('admin-password-input').value;
+      if (pw === ADMIN_PASSWORD) {
+        window.__setCanEdit(true);
+        closeAdminModal();
+        showToast('관리자 권한이 활성화되었습니다.');
+      } else {
+        showToast('비밀번호가 일치하지 않습니다.');
+      }
+    });
+    document.getElementById('admin-password-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('admin-modal-apply')?.click();
+    });
+    document.getElementById('editor-search').addEventListener('input', renderEditor);
+    document.getElementById('btn-save-baseline')?.addEventListener('click', () => {
+      if (!canEdit) return;
+      try {
+        baselinePlayers = JSON.parse(JSON.stringify(players));
+        localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(baselinePlayers));
+        if (typeof window.__pushBaselineToCloud === 'function') {
+          window.__pushBaselineToCloud(baselinePlayers);
+        }
+        showToast('현재 티어표가 초기 티어표로 저장되었습니다. (클라우드 동기화)');
+      } catch (e) {
+        showToast('초기 티어표 저장에 실패했습니다.');
+      }
+    });
+    // Tier Update History Modal
+    const historyModal = document.getElementById('update-history-modal');
+
+    function formatScoreDiff(val) {
+      if (val === null || val === undefined) return '';
+      const rounded = Math.round(val * 10) / 10;
+      if (rounded > 0) return `+${rounded.toFixed(1)}`;
+      return rounded.toFixed(1);
+    }
+
+    function renderUpdateHistoryModal() {
+      const today = ensureTodaySnapshot(true);
+      const dates = Object.keys(dailySnapshots).sort().reverse();
+      if (!activeHistoryDate || !dailySnapshots[activeHistoryDate]) {
+        activeHistoryDate = today;
+      }
+
+      const datesEl = document.getElementById('update-history-dates');
+      datesEl.innerHTML = dates.map(d => {
+        const isSelected = d === activeHistoryDate;
+        const label = d === today ? `${d} (오늘)` : d;
+        return `<button data-hist-date="${d}" type="button" class="rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${isSelected ? 'border-violet-400 bg-violet-500/25 text-violet-200' : 'border-[#2a3865] bg-[#0b1020] text-slate-300 hover:text-white'}">${label}</button>`;
+      }).join('');
+
+      datesEl.querySelectorAll('[data-hist-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeHistoryDate = btn.dataset.histDate;
+          renderUpdateHistoryModal();
+        });
+      });
+
+      const isToday = activeHistoryDate === today;
+      document.getElementById('update-history-subtitle').textContent = isToday
+        ? `${today} 시작 기준점 대비 현재 티어표에서 실제로 달라진 내역만 표시합니다.`
+        : `${activeHistoryDate} 기준 기록 요약입니다.`;
+
+      const changes = computeDailyChanges(activeHistoryDate);
+      const bodyEl = document.getElementById('update-history-body');
+
+      if (!changes.length) {
+        bodyEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-[#2a3865] bg-[#0b1020] p-8 text-center text-xs text-slate-400">
+            ${activeHistoryDate} 기준점 대비 변경된 티어 내역이 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      bodyEl.innerHTML = `
+        <div class="space-y-2">
+          ${changes.map(c => {
+            const deltaText = formatScoreDiff(c.delta);
+            const deltaCls = c.delta === null
+              ? 'border-slate-600/50 bg-slate-800/70 text-slate-300'
+              : c.delta > 0
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                : 'border-rose-500/40 bg-rose-500/15 text-rose-300';
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-4 py-2.5 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-white">${c.name}</span>
+                  <span class="rounded-md bg-[#1a2444] px-2 py-0.5 text-[11px] font-bold text-amber-300">${c.lane}</span>
+                </div>
+                <div class="flex items-center gap-2 font-mono">
+                  <span class="text-slate-400">${c.fromLabel}점</span>
+                  <span class="text-slate-500">→</span>
+                  <span class="font-bold text-white">${c.toLabel}점</span>
+                  ${deltaText ? `<span class="rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${deltaCls}">${deltaText}</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    const openUpdateHistoryModal = () => {
+      activeHistoryDate = ensureTodaySnapshot(true);
+      renderUpdateHistoryModal();
+      historyModal.classList.remove('hidden');
+      historyModal.classList.add('flex');
+    };
+    const closeUpdateHistoryModal = () => {
+      historyModal.classList.add('hidden');
+      historyModal.classList.remove('flex');
+    };
+
+    document.getElementById('btn-update-history')?.addEventListener('click', openUpdateHistoryModal);
+    document.getElementById('update-history-close')?.addEventListener('click', closeUpdateHistoryModal);
+    document.getElementById('update-history-ok')?.addEventListener('click', closeUpdateHistoryModal);
+    historyModal?.addEventListener('click', (e) => { if (e.target === historyModal) closeUpdateHistoryModal(); });
+
+    document.getElementById('update-history-reset-day')?.addEventListener('click', () => {
+      if (!canEdit) return;
+      const today = getTodayDateKey();
+      dailySnapshots[today] = snapshotFromPlayers(players);
+      saveDailySnapshots();
+      if (typeof window.__pushHistoryToCloud === 'function') {
+        window.__pushHistoryToCloud(dailySnapshots);
+      }
+      activeHistoryDate = today;
+      renderUpdateHistoryModal();
+      showToast('오늘 기준점을 현재 티어표로 갱신했습니다.');
+    });
+
+    // Lane Ranking Modal
+    const laneRankingModal = document.getElementById('lane-ranking-modal');
+    let activeRankLane = 'ALL';
+
+    function getSortedLaneRanking(lane) {
+      return players
+        .map(p => {
+          const val = p.scores?.[lane];
+          if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+          return { id: p.id, name: p.name, score: Number(val) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ko'));
+    }
+
+    function renderLaneRankingCard(lane) {
+      const list = getSortedLaneRanking(lane);
+      if (!list.length) {
+        return `<div class="rounded-xl border border-[#232f55] bg-[#0b1020] p-4">
+          <div class="mb-2 flex items-center justify-between border-b border-[#1f2b50] pb-2">
+            <span class="text-sm font-black text-amber-300">${lane}</span>
+            <span class="text-[11px] font-bold text-slate-400">0명</span>
+          </div>
+          <p class="py-4 text-center text-xs text-slate-500">등록된 점수 없음</p>
+        </div>`;
+      }
+
+      let prevScore = null;
+      let currentRank = 0;
+      const rowsHtml = list.map((item, idx) => {
+        if (prevScore === null || Math.abs(item.score - prevScore) > 0.001) {
+          currentRank = idx + 1;
+          prevScore = item.score;
+        }
+        const rankBadgeCls = currentRank === 1
+          ? 'bg-amber-400 text-slate-950'
+          : currentRank === 2
+            ? 'bg-slate-300 text-slate-900'
+            : currentRank === 3
+              ? 'bg-orange-400/80 text-slate-950'
+              : 'bg-[#1a2444] text-slate-300';
+        const tier = getSoopTierLabel(item.score, lane);
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-[#1d2747] bg-[#121930] px-2.5 py-1.5 text-xs">
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-black ${rankBadgeCls}">${currentRank}</span>
+              <span class="truncate font-bold text-white">${item.name}</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${tier.badgeClass}">${tier.tier}</span>
+              <span class="w-8 text-right font-black text-amber-300">${item.score.toFixed(1)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="rounded-xl border border-[#232f55] bg-[#0b1020] p-3">
+          <div class="mb-2.5 flex items-center justify-between border-b border-[#1f2b50] pb-2">
+            <span class="text-sm font-black text-amber-300">${lane}</span>
+            <span class="text-[11px] font-bold text-slate-400">총 ${list.length}명</span>
+          </div>
+          <div class="space-y-1.5">${rowsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderLaneRanking() {
+      const body = document.getElementById('lane-ranking-body');
+      document.querySelectorAll('.rank-lane-btn').forEach(btn => {
+        const isOn = btn.dataset.rankLane === activeRankLane;
+        btn.className = isOn
+          ? 'rank-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition'
+          : 'rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
+      });
+
+      if (activeRankLane === 'ALL') {
+        body.innerHTML = `<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">${LANES.map(l => renderLaneRankingCard(l)).join('')}</div>`;
+      } else {
+        body.innerHTML = `<div class="mx-auto max-w-xl">${renderLaneRankingCard(activeRankLane)}</div>`;
+      }
+    }
+
+    const openLaneRanking = () => {
+      renderLaneRanking();
+      laneRankingModal.classList.remove('hidden');
+      laneRankingModal.classList.add('flex');
+    };
+    const closeLaneRanking = () => {
+      laneRankingModal.classList.add('hidden');
+      laneRankingModal.classList.remove('flex');
+    };
+    document.getElementById('btn-lane-ranking').addEventListener('click', openLaneRanking);
+    document.getElementById('lane-ranking-close').addEventListener('click', closeLaneRanking);
+    document.getElementById('lane-ranking-ok').addEventListener('click', closeLaneRanking);
+    laneRankingModal.addEventListener('click', (e) => { if (e.target === laneRankingModal) closeLaneRanking(); });
+    document.querySelectorAll('.rank-lane-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeRankLane = btn.dataset.rankLane;
+        renderLaneRanking();
+      });
     });
 
     // Discord Text
@@ -1144,19 +2214,17 @@
       out.push('```');
       return out.join('\n');
     };
-    const renderDiscordPreview = () => { document.getElementById('discord-tier-preview').textContent = buildTierText(); };
-    document.getElementById('btn-copy-matchup').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
-    document.getElementById('btn-copy-discord-match').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
-    document.getElementById('btn-copy-discord-tier').addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
+    const renderDiscordPreview = () => {
+      const el = document.getElementById('discord-tier-preview');
+      if (el) el.textContent = buildTierText();
+    };
+    document.getElementById('btn-copy-matchup')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-match')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-tier')?.addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
 
     // Share Code
-    document.getElementById('btn-export-json').addEventListener('click', () => {
-      const code = encodeShareCode(players);
-      copyText(code, `공유 코드 복사됨 (${code.length}자)`);
-    });
     const impModal = document.getElementById('import-modal');
     const closeImp = () => { impModal.classList.add('hidden'); impModal.classList.remove('flex'); };
-    document.getElementById('btn-import-json').addEventListener('click', () => { impModal.classList.remove('hidden'); impModal.classList.add('flex'); });
     document.getElementById('import-modal-close').addEventListener('click', closeImp);
     document.getElementById('import-modal-cancel').addEventListener('click', closeImp);
     document.getElementById('import-modal-apply').addEventListener('click', () => {
@@ -1169,10 +2237,25 @@
     // Firebase Bridge
     window.__getLolPlayers = () => players;
     window.__setLolPlayers = (next) => { players = next; };
+    window.__getBaselinePlayers = () => baselinePlayers;
+    window.__setBaselinePlayers = (next) => {
+      baselinePlayers = next;
+      try {
+        if (next) localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {}
+    };
+    window.__getDailySnapshots = () => dailySnapshots;
+    window.__setDailySnapshots = (next) => {
+      if (next && typeof next === 'object') {
+        dailySnapshots = next;
+        saveDailySnapshots();
+      }
+    };
     window.__savePlayersLocal = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {} };
     window.__onCloudSyncApplied = () => { renderEditor(); updateSelectionUI(); renderMatchupBoard(); };
 
     // Init
+    ensureTodaySnapshot(false);
     updateSelectionUI();
     renderMatchupBoard();
   </script>
@@ -1181,7 +2264,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const getPlayersSafe = () => (typeof window.__getLolPlayers === 'function' ? window.__getLolPlayers() : []);
     const setPlayersSafe = (next) => {
@@ -1228,6 +2311,8 @@
           const db = getFirestore(app);
           await signInAnonymously(auth);
           const ref = doc(db, 'lol_tier_board', 'shared_players');
+          const baselineRef = doc(db, 'lol_tier_board', 'baseline_players');
+          const historyRef = doc(db, 'lol_tier_board', 'daily_history');
           let applying = false;
 
           window.__pushPlayersToCloud = async () => {
@@ -1248,6 +2333,80 @@
               }
             }
           };
+
+          window.__pushBaselineToCloud = async (list) => {
+            if (!auth.currentUser) return;
+            try {
+              const target = Array.isArray(list) ? list : getPlayersSafe();
+              await setDoc(baselineRef, {
+                players: JSON.stringify(target),
+                updatedAt: Date.now(),
+                updatedBy: auth.currentUser.uid
+              });
+            } catch (err) {
+              console.error('Firestore baseline write failed:', err);
+              if (typeof showToast === 'function') {
+                showToast(`초기 티어표 클라우드 저장 실패: ${err.code || err.message}`);
+              }
+            }
+          };
+
+          window.__pullBaselineFromCloud = async () => {
+            if (!auth.currentUser) return null;
+            const snap = await getDoc(baselineRef);
+            if (!snap.exists()) return null;
+            const data = snap.data();
+            if (!data?.players) return null;
+            const parsed = JSON.parse(data.players);
+            if (typeof window.__setBaselinePlayers === 'function') {
+              window.__setBaselinePlayers(parsed);
+            }
+            return parsed;
+          };
+
+          window.__pushHistoryToCloud = async (historyObj) => {
+            if (!auth.currentUser) return;
+            try {
+              const target = historyObj || (typeof window.__getDailySnapshots === 'function' ? window.__getDailySnapshots() : {});
+              await setDoc(historyRef, {
+                snapshots: JSON.stringify(target),
+                updatedAt: Date.now(),
+                updatedBy: auth.currentUser.uid
+              });
+            } catch (err) {
+              console.error('Firestore history write failed:', err);
+            }
+          };
+
+          onSnapshot(historyRef, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data?.snapshots) {
+              try {
+                const parsed = JSON.parse(data.snapshots);
+                if (parsed && typeof parsed === 'object' && typeof window.__setDailySnapshots === 'function') {
+                  window.__setDailySnapshots(parsed);
+                }
+              } catch (e) {}
+            }
+          }, (err) => {
+            console.error('Firestore history snapshot failed:', err);
+          });
+
+          onSnapshot(baselineRef, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data?.players) {
+              try {
+                const parsed = JSON.parse(data.players);
+                if (Array.isArray(parsed) && parsed.length > 0 && typeof window.__setBaselinePlayers === 'function') {
+                  window.__setBaselinePlayers(parsed);
+                }
+              } catch (e) {}
+            }
+          }, (err) => {
+            console.error('Firestore baseline snapshot failed:', err);
+          });
 
           onSnapshot(ref, (snap) => {
             if (!snap.exists()) { window.__pushPlayersToCloud(); setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨'); return; }
