@@ -489,6 +489,7 @@
     const STORAGE_KEY = 'lol_team_balancer_players_v2';
     const BASELINE_STORAGE_KEY = 'lol_team_balancer_baseline_v1';
     const HISTORY_STORAGE_KEY = 'lol_team_balancer_daily_history_v1';
+    const BASELINE_VERSION = '2026-12-31-hongjaehyun';
     const SHARE_PREFIX = 'LOL1:';
 
     // Default 0~10 Tier Table (꼬마딩구리 기준)
@@ -2275,6 +2276,8 @@
     // Firebase Bridge
     window.__getLolPlayers = () => players;
     window.__setLolPlayers = (next) => { players = next; };
+    window.__getDefaultPlayers = () => JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+    window.__getBaselineVersion = () => BASELINE_VERSION;
     window.__getBaselinePlayers = () => baselinePlayers;
     window.__setBaselinePlayers = (next) => {
       baselinePlayers = next;
@@ -2352,15 +2355,18 @@
           const baselineRef = doc(db, 'lol_tier_board', 'baseline_players');
           const historyRef = doc(db, 'lol_tier_board', 'daily_history');
           let applying = false;
+          let forceSeededThisSession = false;
 
-          window.__pushPlayersToCloud = async () => {
+          window.__pushPlayersToCloud = async (extra = {}) => {
             if (applying || !auth.currentUser) return;
             try {
               setBadge('border-amber-500/40 bg-amber-500/10 text-amber-300', '저장 중...');
               await setDoc(ref, {
                 players: JSON.stringify(getPlayersSafe()),
+                baselineVersion: typeof window.__getBaselineVersion === 'function' ? window.__getBaselineVersion() : '',
                 updatedAt: Date.now(),
-                updatedBy: auth.currentUser.uid
+                updatedBy: auth.currentUser.uid,
+                ...extra
               });
               setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
             } catch (err) {
@@ -2449,6 +2455,23 @@
           onSnapshot(ref, (snap) => {
             if (!snap.exists()) { window.__pushPlayersToCloud(); setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨'); return; }
             const data = snap.data();
+            const targetVersion = typeof window.__getBaselineVersion === 'function' ? window.__getBaselineVersion() : '';
+
+            // GitHub 코드의 BASELINE_VERSION을 올렸을 때만 클라우드 shared_players를 1회 덮어씀
+            if (targetVersion && data?.baselineVersion !== targetVersion && !forceSeededThisSession && typeof window.__getDefaultPlayers === 'function') {
+              forceSeededThisSession = true;
+              applying = true;
+              const seeded = window.__getDefaultPlayers();
+              setPlayersSafe(seeded);
+              saveLocalSafe();
+              notifySyncAppliedSafe();
+              applying = false;
+              window.__pushPlayersToCloud({ baselineVersion: targetVersion });
+              if (typeof showToast === 'function') showToast(`새 기본 티어표(${targetVersion})로 동기화되었습니다.`);
+              setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
+              return;
+            }
+
             const currentJson = JSON.stringify(getPlayersSafe());
             if (data?.players && data.players !== currentJson) {
               applying = true;
