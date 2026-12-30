@@ -296,18 +296,18 @@
   </div>
 
   <!-- Score Edit Modal -->
-  <div id="score-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+  <!-- Line Preference Modal -->
+  <div id="pref-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <h3 class="text-base font-extrabold text-white">점수 직접 수정</h3>
-      <p id="score-modal-desc" class="mt-1 text-xs text-slate-300"></p>
-      <input id="score-modal-input" type="number" step="0.5" min="0" max="10" class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] px-3 py-2 text-center text-lg font-extrabold text-amber-300 focus:border-amber-400 focus:outline-none" />
-      <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-        <input id="score-modal-save-db" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
-        <span>티어표에도 영구 저장하기</span>
-      </label>
-      <div class="mt-5 flex justify-end gap-2">
-        <button id="score-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
-        <button id="score-modal-apply" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용</button>
+      <h3 id="pref-modal-title" class="text-base font-extrabold text-white">라인 선호</h3>
+      <p class="mt-1 text-xs text-slate-400">오늘만 적용됩니다. 오전 7시에 초기화</p>
+      <div id="pref-modal-rows" class="mt-4 space-y-2"></div>
+      <div class="mt-5 flex items-center justify-between gap-2">
+        <button id="pref-reset-btn" type="button" class="text-xs font-bold text-slate-400 hover:text-white transition">기본값으로</button>
+        <div class="flex gap-2">
+          <button id="pref-cancel-btn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
+          <button id="pref-apply-btn" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용</button>
+        </div>
       </div>
     </div>
   </div>
@@ -389,10 +389,66 @@
     let mode = 'free'; // 'free' | 'hybrid' | 'fixed'
     let lockedLanes = {};
     let sessionScoreOverrides = {};
+    let linePreferences = {}; // { [playerId]: { [lane]: 'primary'|'secondary'|'normal'|'avoid' } }
+    let confirmedTeams = null;
     let candidates = []; // Each candidate = { matches: [ { blue, red, blueTotal, redTotal, diff } ], maxDiff }
     let activeCandidateIdx = 0;
     let swapPick = null; // { matchIdx, team, lane }
     let hasEditedSinceBalance = false;
+
+    const PREF_DAY_KEY = 'lol_pref_day_v1';
+    function getPrefDayKey() {
+      const now = new Date(Date.now() - 7 * 3600 * 1000);
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    }
+    function loadPreferences() {
+      try {
+        const savedDay = localStorage.getItem(PREF_DAY_KEY);
+        const today = getPrefDayKey();
+        if (savedDay !== today) {
+          localStorage.setItem(PREF_DAY_KEY, today);
+          localStorage.removeItem('lol_line_prefs_v1');
+          return {};
+        }
+        return JSON.parse(localStorage.getItem('lol_line_prefs_v1') || '{}');
+      } catch (e) { return {}; }
+    }
+    function savePreferences() {
+      try {
+        localStorage.setItem(PREF_DAY_KEY, getPrefDayKey());
+        localStorage.setItem('lol_line_prefs_v1', JSON.stringify(linePreferences));
+      } catch (e) {}
+    }
+    linePreferences = loadPreferences();
+
+    function getDefaultPrimarySecondary(player) {
+      const ranked = LANES
+        .map(l => ({ lane: l, score: player.scores[l] }))
+        .filter(x => x.score !== null && x.score !== undefined && !Number.isNaN(Number(x.score)))
+        .map(x => ({ lane: x.lane, score: Number(x.score) }))
+        .sort((a, b) => b.score - a.score);
+      return {
+        primary: ranked[0]?.lane || null,
+        secondary: ranked[1]?.lane || null
+      };
+    }
+
+    function getPlayerPrefMap(player) {
+      const base = getDefaultPrimarySecondary(player);
+      const map = {};
+      LANES.forEach(l => {
+        if (l === base.primary) map[l] = 'primary';
+        else if (l === base.secondary) map[l] = 'secondary';
+        else map[l] = 'normal';
+      });
+      const custom = linePreferences[player.id];
+      if (custom) {
+        LANES.forEach(l => {
+          if (custom[l]) map[l] = custom[l];
+        });
+      }
+      return map;
+    }
 
     window.__setCanEdit = (flag) => {
       canEdit = !!flag;
@@ -504,6 +560,88 @@
       });
     });
 
+    // Preference Modal
+    let prefEditingPlayerId = null;
+    let prefDraft = {};
+    const prefModal = document.getElementById('pref-modal');
+    const closePrefModal = () => {
+      prefModal.classList.add('hidden');
+      prefModal.classList.remove('flex');
+      prefEditingPlayerId = null;
+    };
+    document.getElementById('pref-cancel-btn').addEventListener('click', closePrefModal);
+    prefModal.addEventListener('click', (e) => { if (e.target === prefModal) closePrefModal(); });
+
+    function renderPrefRows() {
+      const rowsEl = document.getElementById('pref-modal-rows');
+      const labels = [
+        { k: 'primary', t: '주', active: 'border-amber-400 bg-amber-400 text-slate-950' },
+        { k: 'secondary', t: '부', active: 'border-sky-400 bg-sky-500 text-white' },
+        { k: 'normal', t: '가능', active: 'border-slate-400 bg-slate-600 text-white' },
+        { k: 'avoid', t: '비선호', active: 'border-rose-400 bg-rose-500 text-white' }
+      ];
+      rowsEl.innerHTML = LANES.map(l => `
+        <div class="flex items-center justify-between rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
+          <span class="text-xs font-extrabold text-white">${l}</span>
+          <div class="flex gap-1">
+            ${labels.map(item => {
+              const isOn = prefDraft[l] === item.k;
+              return `<button data-pl="${l}" data-pk="${item.k}" type="button" class="rounded-lg border px-2.5 py-1 text-[12px] font-bold transition ${isOn ? item.active : 'border-[#2a3865] bg-[#121930] text-slate-300 hover:text-white'}">${item.t}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      rowsEl.querySelectorAll('[data-pl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lane = btn.dataset.pl;
+          const key = btn.dataset.pk;
+          if (key === 'primary') {
+            LANES.forEach(l => { if (prefDraft[l] === 'primary') prefDraft[l] = 'normal'; });
+          } else if (key === 'secondary') {
+            LANES.forEach(l => { if (prefDraft[l] === 'secondary') prefDraft[l] = 'normal'; });
+          }
+          prefDraft[lane] = key;
+          renderPrefRows();
+        });
+      });
+    }
+
+    function openPrefModal(playerId) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      prefEditingPlayerId = playerId;
+      prefDraft = { ...getPlayerPrefMap(p) };
+      document.getElementById('pref-modal-title').textContent = `${p.name} 라인 선호`;
+      renderPrefRows();
+      prefModal.classList.remove('hidden');
+      prefModal.classList.add('flex');
+    }
+
+    document.getElementById('pref-reset-btn').addEventListener('click', () => {
+      const p = getPlayerById(prefEditingPlayerId);
+      if (!p) return;
+      delete linePreferences[p.id];
+      prefDraft = { ...getPlayerPrefMap({ ...p, id: '__reset__' }) };
+      const base = getDefaultPrimarySecondary(p);
+      prefDraft = {};
+      LANES.forEach(l => {
+        if (l === base.primary) prefDraft[l] = 'primary';
+        else if (l === base.secondary) prefDraft[l] = 'secondary';
+        else prefDraft[l] = 'normal';
+      });
+      renderPrefRows();
+    });
+
+    document.getElementById('pref-apply-btn').addEventListener('click', () => {
+      if (!prefEditingPlayerId) return;
+      linePreferences[prefEditingPlayerId] = { ...prefDraft };
+      savePreferences();
+      closePrefModal();
+      updateSelectionUI();
+      showToast('라인 선호도가 적용되었습니다.');
+    });
+
     // Discord Paste Auto-Select
     document.getElementById('player-search').addEventListener('paste', (e) => {
       const text = (e.clipboardData || window.clipboardData).getData('text');
@@ -583,21 +721,32 @@
       chipsEl.innerHTML = list.map(p => {
         const locked = lockedLanes[p.id] || '';
         if (mode !== 'free' && locked) { laneCounts[locked]++; lockedCount++; }
+        const prefMap = getPlayerPrefMap(p);
+        const laneBadgesHtml = LANES.map(l => {
+          const st = prefMap[l];
+          let cls = 'border-[#243260] bg-[#131b36] text-slate-500';
+          if (st === 'primary') cls = 'border-amber-400 bg-amber-400 text-slate-950 font-black';
+          else if (st === 'secondary') cls = 'border-sky-400 bg-sky-500 text-white font-black';
+          else if (st === 'avoid') cls = 'border-rose-500/70 bg-rose-500/20 text-rose-300 line-through font-bold';
+          return `<span class="rounded px-1 py-0.5 text-[10px] leading-none border ${cls}">${l}</span>`;
+        }).join('');
         const selHtml = mode !== 'free' ? `
           <select data-lock-id="${p.id}" class="rounded-md border border-[#2f3f72] bg-[#0b1020] px-1 py-0.5 text-[12px] font-bold text-amber-300 focus:outline-none">
-            <option value="" ${!locked ? 'selected' : ''}>자유</option>
+            <option value="" ${!locked ? 'selected' : ''}>자동</option>
             ${LANES.map(l => `<option value="${l}" ${locked === l ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         ` : '';
         return `
-          <div class="inline-flex items-center gap-1 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2 py-1 text-xs font-bold text-white">
-            <span>${p.name}</span>
+          <div class="inline-flex items-center gap-1.5 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2.5 py-1.5 text-xs font-bold text-white">
+            <button data-pref-id="${p.id}" type="button" class="hover:text-amber-300 transition" title="클릭해 라인 선호 변경">${p.name}</button>
+            <div class="flex items-center gap-0.5">${laneBadgesHtml}</div>
             ${selHtml}
             <button data-remove-id="${p.id}" type="button" class="text-slate-400 hover:text-rose-400">✕</button>
           </div>
         `;
       }).join('');
 
+      chipsEl.querySelectorAll('[data-pref-id]').forEach(b => b.addEventListener('click', () => openPrefModal(b.dataset.pref-id || b.getAttribute('data-pref-id'))));
       chipsEl.querySelectorAll('[data-remove-id]').forEach(b => b.addEventListener('click', () => {
         selectedIds.delete(b.dataset.removeId);
         delete lockedLanes[b.dataset.removeId];
@@ -655,12 +804,12 @@
       if (selectedIds.size < 20) selectedIds.add(newP.id);
       savePlayers();
       document.getElementById('guest-name').value = '';
-      LANES.forEach(l => document.getElementById(`guest-${l}`).value = '');
+      LANES.forEach(l => { document.getElementById(`guest-${l}`).value = ''; });
       updateSelectionUI();
       showToast(`${name}님이 추가되었습니다.`);
     });
 
-    // Balancing (10p -> 1 match, 20p -> 2 matches)
+    // Balancing (10p -> 1 match, 20p -> 2 matches, soft penalty for avoid lanes)
     function buildSingleMatch(tenPlayers) {
       const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
       const free = [];
@@ -675,6 +824,7 @@
       const sf = [...free].sort(() => Math.random() - 0.5);
       open.forEach((l, i) => { if (sf[i]) slots[l].push(sf[i]); });
       const blue = [], red = [];
+      let prefPenalty = 0;
       LANES.forEach(l => {
         const pair = slots[l];
         const flip = Math.random() < 0.5;
@@ -682,13 +832,18 @@
         const pR = flip ? pair[1] : pair[0];
         const sB = getEffectiveScore(pB, l);
         const sR = getEffectiveScore(pR, l);
-        blue.push({ id: pB.id, name: pB.name, lane: l, score: sB.score, isEstimated: sB.isEstimated, isLocked: mode !== 'free' && lockedLanes[pB.id] === l });
-        red.push({ id: pR.id, name: pR.name, lane: l, score: sR.score, isEstimated: sR.isEstimated, isLocked: mode !== 'free' && lockedLanes[pR.id] === l });
+        const prefB = getPlayerPrefMap(pB)[l];
+        const prefR = getPlayerPrefMap(pR)[l];
+        const penaltyFor = (st) => (st === 'avoid' ? 2.4 : st === 'normal' ? 0.35 : st === 'secondary' ? 0.05 : -0.15);
+        prefPenalty += penaltyFor(prefB) + penaltyFor(prefR);
+        blue.push({ id: pB.id, name: pB.name, lane: l, score: sB.score, pref: prefB, isEstimated: sB.isEstimated, isLocked: mode !== 'free' && lockedLanes[pB.id] === l });
+        red.push({ id: pR.id, name: pR.name, lane: l, score: sR.score, pref: prefR, isEstimated: sR.isEstimated, isLocked: mode !== 'free' && lockedLanes[pR.id] === l });
       });
       const bT = Math.round(blue.reduce((a, x) => a + x.score, 0) * 10) / 10;
       const rT = Math.round(red.reduce((a, x) => a + x.score, 0) * 10) / 10;
       const est = [...blue, ...red].filter(x => x.isEstimated).length;
-      return { blue, red, blueTotal: bT, redTotal: rT, diff: Math.round(Math.abs(bT - rT) * 10) / 10, rank: Math.abs(bT - rT) + est * 0.15 };
+      const diff = Math.round(Math.abs(bT - rT) * 10) / 10;
+      return { blue, red, blueTotal: bT, redTotal: rT, diff, rank: diff * 1.4 + Math.max(0, prefPenalty) + est * 0.15 };
     }
 
     function runBalancing() {
@@ -817,6 +972,9 @@
                     <div class="flex items-center gap-2">
                       <span class="w-11 rounded-md bg-[#1d284a] py-0.5 text-center text-[12px] font-extrabold text-slate-300">${r.lane}</span>
                       <span class="text-xs font-bold text-white">${r.name}</span>
+                      ${r.pref === 'primary' ? '<span class="rounded bg-amber-400 px-1 text-[10px] font-black text-slate-950">주</span>' : ''}
+                      ${r.pref === 'secondary' ? '<span class="rounded bg-sky-500 px-1 text-[10px] font-black text-white">부</span>' : ''}
+                      ${r.pref === 'avoid' ? '<span class="rounded bg-rose-500/25 border border-rose-500/50 px-1 text-[10px] font-bold text-rose-300">비선호</span>' : ''}
                       ${r.isEstimated ? '<span class="rounded bg-slate-700 px-1 text-[12px] text-amber-300">추정</span>' : ''}
                       ${r.isLocked ? '<span class="text-[12px]" title="고정">🔒</span>' : ''}
                     </div>
@@ -1025,6 +1183,23 @@
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    const getPlayersSafe = () => (typeof window.__getLolPlayers === 'function' ? window.__getLolPlayers() : []);
+    const setPlayersSafe = (next) => {
+      if (typeof window.__setLolPlayers === 'function') {
+        window.__setLolPlayers(next);
+      }
+    };
+    const saveLocalSafe = () => {
+      if (typeof window.__savePlayersLocal === 'function') {
+        window.__savePlayersLocal();
+      }
+    };
+    const notifySyncAppliedSafe = () => {
+      if (typeof window.__onCloudSyncApplied === 'function') {
+        window.__onCloudSyncApplied();
+      }
+    };
+
     // GitHub Pages에서 실시간 DB를 쓰려면 아래 객체에 본인 Firebase 콘솔 값을 채우세요.
     const firebaseConfig = {
       apiKey: "AIzaSyDMSFeX6xf2L4DwcN6Xq-feecJ8zShyevc",
@@ -1060,7 +1235,7 @@
             try {
               setBadge('border-amber-500/40 bg-amber-500/10 text-amber-300', '저장 중...');
               await setDoc(ref, {
-                players: JSON.stringify(window.__getLolPlayers()),
+                players: JSON.stringify(getPlayersSafe()),
                 updatedAt: Date.now(),
                 updatedBy: auth.currentUser.uid
               });
@@ -1077,11 +1252,12 @@
           onSnapshot(ref, (snap) => {
             if (!snap.exists()) { window.__pushPlayersToCloud(); setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨'); return; }
             const data = snap.data();
-            if (data?.players && data.players !== JSON.stringify(window.__getLolPlayers())) {
+            const currentJson = JSON.stringify(getPlayersSafe());
+            if (data?.players && data.players !== currentJson) {
               applying = true;
-              window.__setLolPlayers(JSON.parse(data.players));
-              window.__savePlayersLocal();
-              window.__onCloudSyncApplied();
+              setPlayersSafe(JSON.parse(data.players));
+              saveLocalSafe();
+              notifySyncAppliedSafe();
               applying = false;
             }
             setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
