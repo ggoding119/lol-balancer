@@ -26,8 +26,6 @@
       color: #e2e8f0;
       word-break: keep-all;
     }
-    .only-child-full > :only-child { grid-column: 1 / -1; }
-    /* Coin toss 3D */
     .coin-stage { position: relative; height: 176px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
     .coin { position: relative; z-index: 2; width: 128px; height: 128px; transform-style: preserve-3d; will-change: transform; }
     .coin.ready { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -48,7 +46,7 @@
     ::-webkit-scrollbar-thumb:hover { background: #3f5291; }
   </style>
 </head>
-<body class="min-h-screen bg-[#0b1020] text-slate-100">
+<body class="min-h-screen bg-[#0b1020] text-slate-100 can-edit">
   <!-- Header -->
   <header class="z-30 border-b sm:sticky sm:top-0 border-[#1d2747] bg-[#0d1428]/90 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -70,10 +68,11 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex shrink-0 rounded-xl border border-[#232f55] bg-[#121930] p-1">
-        <button data-tab="balancer" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm">팀 밸런스</button>
-        <button data-tab="editor" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">티어표 관리</button>
-        <button data-tab="discord" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">디스코드 출력</button>
+      <nav class="flex flex-wrap shrink-0 rounded-xl border border-[#232f55] bg-[#121930] p-1 gap-1">
+        <button data-tab="balancer" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm">팀 밸런스</button>
+        <button data-tab="editor" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">티어표 관리</button>
+        <button data-tab="scrim" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">전적실 승률</button>
+        <button data-tab="discord" class="tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm">디스코드 출력</button>
       </nav>
     </div>
   </header>
@@ -129,8 +128,6 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btn-coin-toss" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-400/15 transition">코인토스</button>
-              <button id="btn-roulette" type="button" class="rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/15 px-3 py-2 text-xs font-extrabold text-fuchsia-200 hover:bg-fuchsia-500/25 transition">룰렛 (1·2명)</button>
-              <button id="btn-tier-guide" type="button" class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-sky-500/25 transition">티어 기준표</button>
               <button id="btn-balance" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">최적 밸런스 찾기</button>
               <button id="btn-copy-matchup" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">디스코드 복사</button>
             </div>
@@ -146,7 +143,7 @@
               </div>
             </div>
             <div id="lane-conflict-warning" class="mt-2 hidden rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300"></div>
-            <div id="selected-chips" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+            <div id="selected-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
           </div>
         </div>
 
@@ -154,7 +151,6 @@
         <div id="candidate-bar" class="hidden flex-wrap items-center gap-2 px-1">
           <span class="text-xs font-bold text-slate-400">추천 조합:</span>
           <div id="candidate-buttons" class="flex flex-wrap gap-1.5"></div>
-          <button id="btn-copy-candidate-team" type="button" class="ml-auto rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1 text-xs font-extrabold text-amber-300 hover:bg-amber-400/25 transition">팀 복사</button>
         </div>
 
         <!-- Summary Banner -->
@@ -168,7 +164,7 @@
           </div>
         </div>
 
-        <!-- Matchup Board (1 match for 10p, 2 matches for 20p) -->
+        <!-- Matchup Board -->
         <div id="matchup-board" class="space-y-4"></div>
       </div>
     </section>
@@ -182,11 +178,9 @@
             <p class="text-xs text-slate-400">점수 수정 시 자동 저장됩니다. (Firebase 설정 시 실시간 동기화)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-admin-lock" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition">관리자 잠금 해제</button>
-            <button id="btn-save-baseline" type="button" class="admin-only rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 transition">초기 티어표로 저장</button>
-            <button id="btn-load-baseline" type="button" class="admin-only rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-2 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25 transition">초기 티어표 불러오기</button>
-            <button id="btn-update-history" type="button" class="rounded-xl border border-violet-400/40 bg-violet-500/15 px-3 py-2 text-xs font-extrabold text-violet-300 hover:bg-violet-500/25 transition">업데이트 내역</button>
-            <button id="btn-lane-ranking" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition">순위표</button>
+            <button id="btn-export-json" type="button" class="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition">공유 코드 복사</button>
+            <button id="btn-import-json" type="button" class="admin-only rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition">공유 코드 불러오기</button>
+            <button id="btn-reset-db" type="button" class="admin-only rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">초기화</button>
           </div>
         </div>
 
@@ -215,13 +209,48 @@
       </div>
     </section>
 
-    <!-- TAB 3: DISCORD OUTPUT -->
+    <!-- TAB 3: SCRIM WIN RATES -->
+    <section id="tab-scrim" class="hidden space-y-4">
+      <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">전적실 선수별 라인 승률</h2>
+            <p id="scrim-summary-text" class="text-xs text-slate-400">nowscrim 경기 기록을 기준으로 TOP·JGL·MID·ADC·SUP 승률을 표시합니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="scrim-search" type="text" placeholder="멤버/닉네임 검색..." class="w-48 rounded-xl border border-[#2a3865] bg-[#0b1020] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+            <button id="btn-open-link-modal" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition">닉네임 연동하기</button>
+            <button id="btn-open-scrim-modal" type="button" class="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300 transition">전적실 연동</button>
+          </div>
+        </div>
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[820px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-[#232f55] text-slate-400">
+                <th class="px-3 py-2.5 font-bold">내전 멤버</th>
+                <th class="px-3 py-2.5 font-bold">전적실 닉네임</th>
+                <th class="px-2 py-2.5 text-center font-bold">TOP</th>
+                <th class="px-2 py-2.5 text-center font-bold">JGL</th>
+                <th class="px-2 py-2.5 text-center font-bold">MID</th>
+                <th class="px-2 py-2.5 text-center font-bold">ADC</th>
+                <th class="px-2 py-2.5 text-center font-bold">SUP</th>
+                <th class="px-2 py-2.5 text-center font-bold">전체</th>
+              </tr>
+            </thead>
+            <tbody id="scrim-tbody" class="divide-y divide-[#1a2342]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DISCORD OUTPUT -->
     <section id="tab-discord" class="hidden space-y-4">
       <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="text-base font-extrabold text-white">디스코드 복붙용 포맷 출력</h2>
-            <p class="text-xs text-slate-400">현재 티어표와 최근 매칭 결과를 디스코드 코드블록으로 복사할 수 있습니다.</p>
+            <p class="text-xs text-slate-400">티어표와 최근 매칭 결과를 디스코드 코드블록으로 복사할 수 있습니다.</p>
           </div>
           <div class="flex gap-2">
             <button id="btn-copy-discord-tier" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">티어표 복사</button>
@@ -236,123 +265,95 @@
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 translate-y-4 rounded-xl border border-amber-400/40 bg-[#121930]/95 px-4 py-2.5 text-xs font-bold text-white opacity-0 shadow-2xl transition-all duration-200"></div>
 
-  <!-- Lane Ranking Modal -->
-  <div id="lane-ranking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="flex max-h-[88vh] w-full max-w-5xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
+  <!-- Nowscrim Sync Modal -->
+  <div id="scrim-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-extrabold text-white">라인별 순위표</h3>
-          <p class="mt-0.5 text-xs text-slate-400">티어표에 등록된 점수를 기준으로 라인별 전체 순위를 모아봅니다.</p>
+          <h3 class="text-base font-extrabold text-white">nowscrim 전적 승률 연동</h3>
+          <p class="text-xs text-slate-400">Cloudflare Worker 프록시 자동 조회 또는 JSON/파일 업로드로 승률을 계산합니다.</p>
         </div>
-        <button id="lane-ranking-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+        <button id="scrim-modal-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
       </div>
 
-      <div id="lane-ranking-tabs" class="mt-3 flex flex-wrap gap-1.5">
-        <button data-rank-lane="ALL" type="button" class="rank-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition">전체 라인</button>
-        <button data-rank-lane="TOP" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">TOP</button>
-        <button data-rank-lane="JGL" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">JGL</button>
-        <button data-rank-lane="MID" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">MID</button>
-        <button data-rank-lane="ADC" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">ADC</button>
-        <button data-rank-lane="SUP" type="button" class="rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">SUP</button>
+      <div class="mt-4 space-y-3 overflow-y-auto pr-1">
+        <div class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
+          Worker 자동 조회는 비활성화되었습니다. <b>.json / .txt 파일 선택</b> 또는 <b>JSON 붙여넣기</b>로 반영하면 Firebase(<code>scrim_sync</code>)로 같이 공유됩니다.
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
+          <span id="scrim-parse-status" class="text-xs font-bold text-slate-300">저장된 전적 데이터 없음</span>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 transition">
+              .json / .txt 파일 선택
+              <input id="scrim-file-input" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+            </label>
+            <button id="btn-scrim-clear" type="button" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">초기화</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300">전적실 API JSON 붙여넣기 (백업)</label>
+          <textarea id="scrim-json-input" rows="5" placeholder='{"room":{...},"players":[...],"games":[...]}' class="mt-1.5 w-full rounded-xl border border-[#334375] bg-[#0b1020] p-3 font-mono text-xs text-slate-200 focus:border-cyan-400 focus:outline-none"></textarea>
+          <div class="mt-2 flex justify-end">
+            <button id="btn-scrim-parse" type="button" class="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300 transition">분석 및 승률 계산</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[#232f55] bg-[#0b1020] p-3">
+          <div class="mb-2 text-xs font-bold text-amber-300">롤 닉네임 ↔ 내전 멤버 연결</div>
+          <div id="scrim-mapping-list" class="max-h-48 space-y-1.5 overflow-y-auto pr-1"></div>
+        </div>
       </div>
 
-      <div id="lane-ranking-body" class="mt-4 overflow-y-auto pr-1"></div>
+      <div class="mt-4 flex justify-end gap-2 border-t border-[#232f55] pt-3">
+        <button id="scrim-modal-close-2" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">닫기</button>
+        <button id="btn-scrim-save-map" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">연결 저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nickname Link Modal -->
+  <div id="link-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-white">내전 멤버 ↔ 전적실 닉네임 연동</h3>
+          <p class="text-xs text-slate-400">실명 멤버와 전적실 닉네임을 검색하거나 드롭다운으로 선택해 연결하세요.</p>
+        </div>
+        <button id="link-modal-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-3 rounded-xl border border-[#232f55] bg-[#0b1020] p-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="text-xs font-bold text-slate-300">내전 멤버 (실명)</label>
+            <input id="link-member-search" type="text" placeholder="실명 검색..." class="mt-1 w-full rounded-lg border border-[#2f3f72] bg-[#121930] px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+            <select id="link-member-select" class="mt-1.5 w-full rounded-lg border border-[#2f3f72] bg-[#121930] px-2.5 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-cyan-300">전적실 닉네임</label>
+            <input id="link-nickname-input" list="scrim-nickname-datalist" type="text" placeholder="예: 꼬마딩구리#KR1 (검색/선택)" class="mt-1 w-full rounded-lg border border-[#2f3f72] bg-[#121930] px-3 py-1.5 text-xs text-cyan-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+            <datalist id="scrim-nickname-datalist"></datalist>
+            <select id="link-nickname-select" class="mt-1.5 w-full rounded-lg border border-[#2f3f72] bg-[#121930] px-2.5 py-2 text-xs font-bold text-cyan-200 focus:border-cyan-400 focus:outline-none"></select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="link-preview-status" class="text-xs text-slate-400">멤버와 닉네임을 선택해 주세요.</span>
+          <div class="flex gap-2">
+            <button id="btn-link-unlink" type="button" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition">연동 해제</button>
+            <button id="btn-link-apply" type="button" class="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">연동하기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 min-h-0 flex-1 overflow-y-auto rounded-xl border border-[#232f55] bg-[#0b1020] p-3">
+        <div class="mb-2 text-xs font-bold text-slate-300">현재 연동 목록 (클릭 시 위에서 바로 수정)</div>
+        <div id="link-current-list" class="space-y-1.5"></div>
+      </div>
 
       <div class="mt-4 flex justify-end border-t border-[#232f55] pt-3">
-        <button id="lane-ranking-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Tier Update History Modal -->
-  <div id="update-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-white">티어표 업데이트 내역</h3>
-          <p id="update-history-subtitle" class="mt-0.5 text-xs text-slate-400">하루 단위 기준점 대비 변경된 점수만 요약해 보여줍니다.</p>
-        </div>
-        <button id="update-history-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
-      </div>
-
-      <div id="update-history-dates" class="mt-3 flex flex-wrap gap-1.5"></div>
-      <div id="update-history-body" class="mt-4 overflow-y-auto pr-1"></div>
-
-      <div class="mt-4 flex items-center justify-between gap-2 border-t border-[#232f55] pt-3">
-        <button id="update-history-reset-day" type="button" class="admin-only rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition">오늘 기준점 현재값으로 갱신</button>
-        <button id="update-history-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lane Tier Guide Modal -->
-  <div id="tier-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="flex max-h-[88vh] w-full max-w-4xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3 border-b border-[#232f55] pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-white">라인별 점수-티어 기준표 (0~10점)</h3>
-          <p class="mt-0.5 text-xs text-slate-400">매칭 카드에 표시되는 SOOP 멸망전 기준 티어 구간입니다. (표에 없는 0.5 단위 점수도 동일 구간 판정 적용)</p>
-        </div>
-        <button id="tier-guide-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
-      </div>
-
-      <div id="tier-guide-tabs" class="mt-3 flex flex-wrap gap-1.5">
-        <button data-guide-lane="ALL" type="button" class="guide-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition">전체 비교 (0~10)</button>
-        <button data-guide-lane="TOP" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">TOP</button>
-        <button data-guide-lane="JGL" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">JGL</button>
-        <button data-guide-lane="MID" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">MID</button>
-        <button data-guide-lane="ADC" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">ADC</button>
-        <button data-guide-lane="SUP" type="button" class="guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">SUP</button>
-      </div>
-
-      <div id="tier-guide-body" class="mt-4 overflow-y-auto pr-1"></div>
-
-      <div class="mt-4 flex justify-end border-t border-[#232f55] pt-3">
-        <button id="tier-guide-ok" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Roulette Modal (1 or 2-player draw with exclude/restore) -->
-  <div id="roulette-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-xl rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-extrabold text-white">멤버 룰렛 (1명 / 2명 추첨)</h3>
-          <p class="text-xs text-slate-400">선택된 멤버 중 제외할 인원을 끄고, 뽑을 인원 수(1명·2명)를 선택하세요.</p>
-        </div>
-        <button id="roulette-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
-      </div>
-
-      <div class="mt-3 inline-flex rounded-xl border border-[#232f55] bg-[#0b1020] p-1">
-        <button data-roulette-count="1" type="button" class="roulette-count-btn rounded-lg px-3.5 py-1.5 text-xs font-extrabold text-slate-300 hover:text-white transition">1명 뽑기</button>
-        <button data-roulette-count="2" type="button" class="roulette-count-btn rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition">2명 뽑기</button>
-      </div>
-
-      <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px]">
-        <!-- Wheel Stage -->
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-[#232f55] bg-[#0b1020] p-4">
-          <div class="relative flex h-64 w-64 items-center justify-center">
-            <div class="absolute -top-2 z-10 h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-amber-400 drop-shadow"></div>
-            <canvas id="roulette-canvas" width="240" height="240" class="rounded-full shadow-xl"></canvas>
-          </div>
-          <p id="roulette-status" class="mt-3 text-center text-xs font-bold text-amber-300">룰렛을 돌려 2명을 뽑아보세요.</p>
-          <div id="roulette-winners" class="mt-2 flex flex-wrap justify-center gap-2"></div>
-        </div>
-
-        <!-- Participant Include/Exclude List -->
-        <div class="flex flex-col rounded-2xl border border-[#232f55] bg-[#0b1020] p-3">
-          <div class="flex items-center justify-between pb-2">
-            <span id="roulette-pool-count" class="text-xs font-extrabold text-white">대상: 0명</span>
-            <button id="roulette-restore-all" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:text-white transition">전체 포함</button>
-          </div>
-          <div id="roulette-member-list" class="max-h-56 space-y-1.5 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <div class="mt-5 flex flex-wrap justify-end gap-2">
-        <button id="roulette-copy" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-4 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">결과 복사</button>
-        <button id="roulette-spin" type="button" class="rounded-xl bg-amber-400 px-5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">2명 추첨 시작</button>
+        <button id="link-modal-done" type="button" class="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-cyan-300 transition">완료</button>
       </div>
     </div>
   </div>
@@ -438,22 +439,6 @@
     </div>
   </div>
 
-  <!-- Line Preference Modal -->
-  <div id="pref-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <h3 id="pref-modal-title" class="text-base font-extrabold text-white">라인 선호</h3>
-      <p class="mt-1 text-xs text-slate-400">오늘만 적용됩니다. 오전 7시에 초기화</p>
-      <div id="pref-modal-rows" class="mt-4 space-y-2"></div>
-      <div class="mt-5 flex items-center justify-between gap-2">
-        <button id="pref-reset-btn" type="button" class="text-xs font-bold text-slate-400 hover:text-white transition">기본값으로</button>
-        <div class="flex gap-2">
-          <button id="pref-cancel-btn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
-          <button id="pref-apply-btn" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">적용</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Pre-Balance Missing Score Modal -->
   <div id="missing-score-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
     <div class="w-full max-w-lg rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
@@ -471,68 +456,48 @@
     </div>
   </div>
 
-  <!-- Admin Unlock Modal -->
-  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-sm rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
-      <h3 class="text-base font-extrabold text-white">관리자 잠금 해제</h3>
-      <p class="mt-1 text-xs text-slate-400">티어표 수정 권한을 열려면 관리자 비밀번호를 입력하세요.</p>
-      <input id="admin-password-input" type="password" placeholder="비밀번호 입력" class="mt-3 w-full rounded-xl border border-[#334375] bg-[#0b1020] px-3 py-2 text-center text-sm font-bold text-white focus:border-amber-400 focus:outline-none" />
-      <div class="mt-5 flex justify-end gap-2">
-        <button id="admin-modal-cancel" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">취소</button>
-        <button id="admin-modal-apply" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 transition">잠금 해제</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const LANES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
     const STORAGE_KEY = 'lol_team_balancer_players_v2';
-    const BASELINE_STORAGE_KEY = 'lol_team_balancer_baseline_v1';
-    const HISTORY_STORAGE_KEY = 'lol_team_balancer_daily_history_v1';
-    const BASELINE_VERSION = '2026-12-31-hongjaehyun';
+    const SCRIM_STATS_STORAGE_KEY = 'lol_team_balancer_scrim_stats_v1';
+    const SCRIM_MAP_STORAGE_KEY = 'lol_team_balancer_scrim_map_v1';
     const SHARE_PREFIX = 'LOL1:';
 
-    // Default 0~10 Tier Table (꼬마딩구리 기준)
     const DEFAULT_PLAYERS = [
       { id: 'p1',  name: '최지훈', scores: { TOP: 8.5, JGL: 9.0, MID: 9.0, ADC: 10.0, SUP: 6.0 } },
-      { id: 'p2',  name: '지한',   scores: { TOP: 6.0, JGL: null, MID: null, ADC: null, SUP: 1.5 } },
-      { id: 'p3',  name: '김수현', scores: { TOP: 5.0, JGL: null, MID: 4.0, ADC: 8.5, SUP: 3.0 } },
-      { id: 'p4',  name: '김지훈', scores: { TOP: 5.0, JGL: null, MID: 6.0, ADC: 5.5, SUP: 2.5 } },
+      { id: 'p2',  name: '지한',   scores: { TOP: 6.0, JGL: null, MID: null, ADC: null, SUP: null } },
+      { id: 'p3',  name: '김수현', scores: { TOP: 5.0, JGL: null, MID: 4.0, ADC: 8.5, SUP: null } },
+      { id: 'p4',  name: '김지훈', scores: { TOP: 5.0, JGL: null, MID: 6.0, ADC: 5.5, SUP: 1.5 } },
       { id: 'p5',  name: '서준혁', scores: { TOP: 5.0, JGL: null, MID: null, ADC: null, SUP: null } },
-      { id: 'p6',  name: '박보율', scores: { TOP: 4.0, JGL: 5.5, MID: 5.0, ADC: 5.5, SUP: 2.0 } },
-      { id: 'p7',  name: '조수현', scores: { TOP: 4.0, JGL: 3.5, MID: null, ADC: null, SUP: 2.0 } },
+      { id: 'p6',  name: '박보율', scores: { TOP: 4.0, JGL: 5.5, MID: 5.0, ADC: 5.5, SUP: null } },
+      { id: 'p7',  name: '조수현', scores: { TOP: 4.0, JGL: 3.5, MID: null, ADC: null, SUP: null } },
       { id: 'p8',  name: '김승윤', scores: { TOP: 4.0, JGL: null, MID: 3.0, ADC: 4.5, SUP: 2.0 } },
       { id: 'p9',  name: '유재규', scores: { TOP: 3.0, JGL: null, MID: null, ADC: null, SUP: null } },
-      { id: 'p10', name: '이재원', scores: { TOP: 2.5, JGL: 2.5, MID: 2.0, ADC: 3.5, SUP: 1.5 } },
-      { id: 'p11', name: '현준',   scores: { TOP: 2.5, JGL: 4.0, MID: 2.5, ADC: null, SUP: 1.5 } },
-      { id: 'p12', name: '민서',   scores: { TOP: 2.0, JGL: 4.5, MID: 2.0, ADC: 4.0, SUP: 3.0 } },
-      { id: 'p13', name: '안종훈', scores: { TOP: 2.0, JGL: null, MID: null, ADC: 5.5, SUP: 3.0 } },
-      { id: 'p14', name: '강윤서', scores: { TOP: 2.0, JGL: 3.5, MID: 2.5, ADC: 3.5, SUP: null } },
-      { id: 'p15', name: '상현',   scores: { TOP: 1.5, JGL: 5.0, MID: null, ADC: null, SUP: 3.0 } },
-      { id: 'p16', name: '한설',   scores: { TOP: 1.5, JGL: null, MID: 1.5, ADC: null, SUP: null } },
-      { id: 'p17', name: '재희',   scores: { TOP: 1.5, JGL: 4.0, MID: null, ADC: null, SUP: 2.0 } },
-      { id: 'p18', name: '시온',   scores: { TOP: 1.5, JGL: 3.0, MID: 0.5, ADC: 0.5, SUP: null } },
-      { id: 'p19', name: '승민',   scores: { TOP: 1.5, JGL: null, MID: 0.5, ADC: null, SUP: 2.5 } },
-      { id: 'p20', name: '지용',   scores: { TOP: 1.5, JGL: 3.0, MID: null, ADC: null, SUP: 2.0 } },
-      { id: 'p21', name: '박형진', scores: { TOP: 0.5, JGL: 1.5, MID: 0.0, ADC: null, SUP: null } },
-      { id: 'p22', name: '이재원(보율팟)', scores: { TOP: 0.0, JGL: null, MID: null, ADC: null, SUP: 1.5 } },
-      { id: 'p23', name: '장재원', scores: { TOP: 0.0, JGL: 3.5, MID: null, ADC: null, SUP: null } },
-      { id: 'p24', name: '지병근', scores: { TOP: null, JGL: 7.5, MID: 2.0, ADC: 3.5, SUP: 2.0 } },
-      { id: 'p25', name: '안수빈', scores: { TOP: null, JGL: 5.5, MID: 6.0, ADC: null, SUP: null } },
-      { id: 'p26', name: '찬우',   scores: { TOP: null, JGL: 5.5, MID: null, ADC: null, SUP: 1.5 } },
-      { id: 'p27', name: '홍재현', scores: { TOP: null, JGL: 5.5, MID: 4.5, ADC: 3.0, SUP: null } },
-      { id: 'p28', name: '김재민', scores: { TOP: null, JGL: 4.5, MID: null, ADC: 4.5, SUP: null } },
-      { id: 'p29', name: '최준영', scores: { TOP: null, JGL: 4.0, MID: null, ADC: null, SUP: null } },
-      { id: 'p30', name: '선우',   scores: { TOP: null, JGL: 3.5, MID: 3.0, ADC: null, SUP: 1.5 } },
-      { id: 'p31', name: '민우',   scores: { TOP: null, JGL: 2.0, MID: 2.5, ADC: null, SUP: null } },
-      { id: 'p32', name: '연우',   scores: { TOP: null, JGL: null, MID: 2.0, ADC: null, SUP: null } },
-      { id: 'p33', name: '최준혁', scores: { TOP: null, JGL: null, MID: null, ADC: 4.5, SUP: null } },
-      { id: 'p34', name: '박성빈', scores: { TOP: null, JGL: null, MID: null, ADC: 3.5, SUP: null } },
-      { id: 'p35', name: '제범',   scores: { TOP: null, JGL: null, MID: null, ADC: 2.0, SUP: null } },
-      { id: 'p36', name: '박지승', scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 6.0 } },
-      { id: 'p37', name: '원욱',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 3.5 } },
-      { id: 'p38', name: '조재용', scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 2.5 } },
-      { id: 'p39', name: '주희',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 1.5 } }
+      { id: 'p10', name: '민서',   scores: { TOP: 2.0, JGL: 4.0, MID: 2.0, ADC: null, SUP: 3.0 } },
+      { id: 'p11', name: '안종훈', scores: { TOP: 2.0, JGL: null, MID: null, ADC: 5.5, SUP: null } },
+      { id: 'p12', name: '상현',   scores: { TOP: 1.5, JGL: 5.5, MID: null, ADC: null, SUP: 3.5 } },
+      { id: 'p13', name: '한설',   scores: { TOP: 1.5, JGL: null, MID: 1.5, ADC: null, SUP: null } },
+      { id: 'p14', name: '재희',   scores: { TOP: 1.5, JGL: 4.5, MID: null, ADC: null, SUP: 2.0 } },
+      { id: 'p15', name: '시온',   scores: { TOP: 1.5, JGL: 2.5, MID: 0.5, ADC: null, SUP: null } },
+      { id: 'p16', name: '승민',   scores: { TOP: 1.5, JGL: null, MID: null, ADC: null, SUP: 3.0 } },
+      { id: 'p17', name: '강윤서', scores: { TOP: 1.5, JGL: 3.5, MID: 1.5, ADC: 3.5, SUP: null } },
+      { id: 'p18', name: '박형진', scores: { TOP: 0.5, JGL: 1.5, MID: 0.0, ADC: null, SUP: null } },
+      { id: 'p19', name: '지병근', scores: { TOP: null, JGL: 7.5, MID: 2.0, ADC: 3.5, SUP: 2.0 } },
+      { id: 'p20', name: '안수빈', scores: { TOP: null, JGL: 5.5, MID: 6.0, ADC: null, SUP: null } },
+      { id: 'p21', name: '김재민', scores: { TOP: null, JGL: 4.5, MID: null, ADC: 4.5, SUP: null } },
+      { id: 'p22', name: '찬우',   scores: { TOP: null, JGL: 4.5, MID: null, ADC: null, SUP: 1.5 } },
+      { id: 'p23', name: '최준영', scores: { TOP: null, JGL: 4.0, MID: null, ADC: null, SUP: null } },
+      { id: 'p24', name: '선우',   scores: { TOP: null, JGL: 3.5, MID: 3.0, ADC: null, SUP: 1.5 } },
+      { id: 'p25', name: '지용',   scores: { TOP: null, JGL: 3.5, MID: null, ADC: null, SUP: null } },
+      { id: 'p26', name: '이재원', scores: { TOP: null, JGL: 2.5, MID: 2.0, ADC: 3.5, SUP: 1.5 } },
+      { id: 'p27', name: '연우',   scores: { TOP: null, JGL: null, MID: 2.0, ADC: null, SUP: null } },
+      { id: 'p28', name: '최준혁', scores: { TOP: null, JGL: null, MID: null, ADC: 4.5, SUP: null } },
+      { id: 'p29', name: '박성빈', scores: { TOP: null, JGL: null, MID: null, ADC: 3.5, SUP: null } },
+      { id: 'p30', name: '제범',   scores: { TOP: null, JGL: null, MID: null, ADC: 2.0, SUP: null } },
+      { id: 'p31', name: '박지승', scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 6.0 } },
+      { id: 'p32', name: '원욱',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 3.5 } },
+      { id: 'p33', name: '현준',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 1.5 } },
+      { id: 'p34', name: '주희',   scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: 1.0 } }
     ];
 
     function loadPlayers() {
@@ -545,209 +510,31 @@
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
     }
-    let canEdit = false;
-    const ADMIN_PASSWORD = '1234'; // 원하는 비밀번호로 변경해서 사용하세요.
+
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return fallback;
+    }
+
+    let canEdit = true;
     let players = loadPlayers();
-    let baselinePlayers = null;
-    let dailySnapshots = loadDailySnapshots(); // { 'YYYY-MM-DD': { [playerId]: { name, scores } } }
-    let activeHistoryDate = null;
-    try {
-      const rawBase = localStorage.getItem(BASELINE_STORAGE_KEY);
-      if (rawBase) {
-        const parsedBase = JSON.parse(rawBase);
-        if (Array.isArray(parsedBase) && parsedBase.length > 0) baselinePlayers = parsedBase;
-      }
-    } catch (e) {}
-
-    function getTodayDateKey() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function snapshotFromPlayers(list) {
-      const map = {};
-      (list || []).forEach(p => {
-        const sc = {};
-        LANES.forEach(l => {
-          const v = p.scores?.[l];
-          sc[l] = (v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
-        });
-        map[p.id] = { name: p.name, scores: sc };
-      });
-      return map;
-    }
-
-    function loadDailySnapshots() {
-      try {
-        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') return parsed;
-        }
-      } catch (e) {}
-      return {};
-    }
-
-    function saveDailySnapshots() {
-      try {
-        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(dailySnapshots));
-      } catch (e) {}
-    }
-
-    function ensureTodaySnapshot(syncCloud = false) {
-      const today = getTodayDateKey();
-      if (!dailySnapshots[today]) {
-        const dates = Object.keys(dailySnapshots).sort();
-        const prevDate = dates[dates.length - 1];
-        // 어제까지 기록된 최종 상태가 있으면 오늘 시작 기준점으로 삼고, 없으면 현재 티어표로 시작
-        const baseMap = prevDate ? cloneSnapshotMap(dailySnapshots[prevDate]) : snapshotFromPlayers(players);
-        dailySnapshots[today] = baseMap;
-        saveDailySnapshots();
-        if (syncCloud && typeof window.__pushHistoryToCloud === 'function') {
-          window.__pushHistoryToCloud(dailySnapshots);
-        }
-      }
-      return today;
-    }
-
-    function cloneSnapshotMap(map) {
-      const out = {};
-      Object.keys(map || {}).forEach(id => {
-        const entry = map[id];
-        out[id] = {
-          name: entry.name,
-          scores: { ...entry.scores }
-        };
-      });
-      return out;
-    }
-
-    function computeDailyChanges(dateKey) {
-      const dates = Object.keys(dailySnapshots).sort();
-      const idx = dates.indexOf(dateKey);
-      if (idx === -1) return [];
-
-      const currentSnap = dailySnapshots[dateKey] || {};
-      const prevDate = idx > 0 ? dates[idx - 1] : null;
-      const prevSnap = prevDate ? (dailySnapshots[prevDate] || {}) : null;
-
-      // 오늘 기준점과 "현재 티어표"의 차이를 계산 (단, 과거 날짜를 볼 때는 그날 스냅샷 vs 전날 스냅샷)
-      const isToday = dateKey === getTodayDateKey();
-      const anchorSnap = isToday ? currentSnap : (prevSnap || currentSnap);
-      const targetMap = isToday ? snapshotFromPlayers(players) : currentSnap;
-
-      const allIds = new Set([...Object.keys(anchorSnap), ...Object.keys(targetMap)]);
-      const changes = [];
-
-      allIds.forEach(id => {
-        const aEntry = anchorSnap[id];
-        const tEntry = targetMap[id];
-        const name = tEntry?.name || aEntry?.name || id;
-        LANES.forEach(lane => {
-          const fromVal = aEntry?.scores?.[lane] ?? null;
-          const toVal = tEntry?.scores?.[lane] ?? null;
-          const fromNum = (fromVal === null || fromVal === undefined) ? null : Number(fromVal);
-          const toNum = (toVal === null || toVal === undefined) ? null : Number(toVal);
-          if (fromNum === toNum) return;
-          if (fromNum !== null && toNum !== null && Math.abs(fromNum - toNum) < 0.001) return;
-          changes.push({
-            id,
-            name,
-            lane,
-            from: fromNum,
-            to: toNum,
-            fromLabel: fromNum === null ? '-' : fromNum.toFixed(1),
-            toLabel: toNum === null ? '-' : toNum.toFixed(1),
-            delta: (fromNum !== null && toNum !== null) ? (toNum - fromNum) : null
-          });
-        });
-      });
-
-      return changes.sort((a, b) => a.name.localeCompare(b.name, 'ko') || LANES.indexOf(a.lane) - LANES.indexOf(b.lane));
-    }
+    let scrimStatsByLabel = loadJsonStorage(SCRIM_STATS_STORAGE_KEY, {});
+    let scrimMapByPlayerId = loadJsonStorage(SCRIM_MAP_STORAGE_KEY, {});
     let selectedIds = new Set();
-    let mode = 'free'; // 'free' | 'hybrid' | 'fixed'
+    let mode = 'free';
     let lockedLanes = {};
     let sessionScoreOverrides = {};
-    let linePreferences = {}; // { [playerId]: { [lane]: 'primary'|'secondary'|'normal'|'avoid' } }
-    let confirmedTeams = null;
-    let candidates = []; // Each candidate = { matches: [ { blue, red, blueTotal, redTotal, diff } ], maxDiff }
+    let candidates = [];
     let activeCandidateIdx = 0;
-    let swapPick = null; // { matchIdx, team, lane }
+    let swapPick = null;
     let hasEditedSinceBalance = false;
-    let rouletteExcludedIds = new Set(); // IDs excluded from roulette (can be toggled back)
-    let rouletteDrawCount = 2; // 1 | 2
-    let rouletteWinners = [];
-    let rouletteSpinning = false;
-    let rouletteAngle = 0;
-
-    const PREF_DAY_KEY = 'lol_pref_day_v1';
-    function getPrefDayKey() {
-      const now = new Date(Date.now() - 7 * 3600 * 1000);
-      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-    }
-    function loadPreferences() {
-      try {
-        const savedDay = localStorage.getItem(PREF_DAY_KEY);
-        const today = getPrefDayKey();
-        if (savedDay !== today) {
-          localStorage.setItem(PREF_DAY_KEY, today);
-          localStorage.removeItem('lol_line_prefs_v1');
-          return {};
-        }
-        return JSON.parse(localStorage.getItem('lol_line_prefs_v1') || '{}');
-      } catch (e) { return {}; }
-    }
-    function savePreferences() {
-      try {
-        localStorage.setItem(PREF_DAY_KEY, getPrefDayKey());
-        localStorage.setItem('lol_line_prefs_v1', JSON.stringify(linePreferences));
-      } catch (e) {}
-    }
-    linePreferences = loadPreferences();
-
-    function getDefaultPrimarySecondary(player) {
-      const ranked = LANES
-        .map(l => ({ lane: l, score: player.scores[l] }))
-        .filter(x => x.score !== null && x.score !== undefined && !Number.isNaN(Number(x.score)))
-        .map(x => ({ lane: x.lane, score: Number(x.score) }))
-        .sort((a, b) => b.score - a.score);
-      return {
-        primary: ranked[0]?.lane || null,
-        secondary: ranked[1]?.lane || null
-      };
-    }
-
-    function getPlayerPrefMap(player) {
-      const base = getDefaultPrimarySecondary(player);
-      const map = {};
-      LANES.forEach(l => {
-        if (l === base.primary) map[l] = 'primary';
-        else if (l === base.secondary) map[l] = 'secondary';
-        else map[l] = 'normal';
-      });
-      const custom = linePreferences[player.id];
-      if (custom) {
-        LANES.forEach(l => {
-          if (custom[l]) map[l] = custom[l];
-        });
-      }
-      return map;
-    }
 
     window.__setCanEdit = (flag) => {
       canEdit = !!flag;
       document.body.classList.toggle('can-edit', canEdit);
-      const lockBtn = document.getElementById('btn-admin-lock');
-      if (lockBtn) {
-        lockBtn.textContent = canEdit ? '관리자 잠그기' : '관리자 잠금 해제';
-        lockBtn.className = canEdit
-          ? 'rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/30 transition'
-          : 'rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 transition';
-      }
       renderEditor();
     };
 
@@ -756,9 +543,16 @@
       if (typeof window.__pushPlayersToCloud === 'function') window.__pushPlayersToCloud();
     }
 
+    function saveScrimDataLocal() {
+      try {
+        localStorage.setItem(SCRIM_STATS_STORAGE_KEY, JSON.stringify(scrimStatsByLabel));
+        localStorage.setItem(SCRIM_MAP_STORAGE_KEY, JSON.stringify(scrimMapByPlayerId));
+      } catch (e) {}
+      if (typeof window.__pushScrimToCloud === 'function') window.__pushScrimToCloud();
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
-      if (!el) return;
       el.textContent = msg;
       el.classList.remove('opacity-0', 'translate-y-4');
       el.classList.add('opacity-100', 'translate-y-0');
@@ -811,161 +605,363 @@
 
     const getPlayerById = (id) => players.find(p => p.id === id);
 
-    // 1단위(0~10) 기준 라인별 티어 시퀀스 (1점 차이 = 2단계 간격)
-    const TIER_LADDER = [
-      { tier: '챌', badgeClass: 'border-amber-300/80 bg-amber-400/25 text-amber-200' },
-      { tier: '그마 상위', badgeClass: 'border-amber-400/70 bg-amber-500/20 text-amber-200' },
-      { tier: '그마', badgeClass: 'border-rose-400/60 bg-rose-500/20 text-rose-200' },
-      { tier: '마스터 상위', badgeClass: 'border-violet-400/60 bg-violet-500/20 text-violet-200' },
-      { tier: '마스터 중하위', badgeClass: 'border-purple-400/60 bg-purple-500/20 text-purple-200' },
-      { tier: '마스터 하', badgeClass: 'border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200' },
-      { tier: '마빵', badgeClass: 'border-pink-400/50 bg-pink-500/15 text-pink-200' },
-      { tier: '다이아 상', badgeClass: 'border-sky-400/60 bg-sky-500/20 text-sky-200' },
-      { tier: '다이아 중', badgeClass: 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' },
-      { tier: '다이아 하', badgeClass: 'border-teal-400/50 bg-teal-500/15 text-teal-200' },
-      { tier: '에메 상', badgeClass: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' },
-      { tier: '에메 상 미만*', badgeClass: 'border-slate-500/50 bg-slate-700/40 text-slate-300' }
-    ];
-
-    // 각 라인에서 챌(인덱스 0)이 위치하는 1단위 점수 기준
-    const LANE_CHALLENGER_SCORE = {
-      TOP: 10,
-      JGL: 10,
-      MID: 10,
-      ADC: 10,
-      SUP: 6
-    };
-
-    // 라인별 앵커(점수 -> TIER_LADDER 인덱스) 매핑: 애매하면 위 티어(작은 인덱스) 우선
-    const LANE_TIER_ANCHORS = {
-      SUP: [
-        { score: 6, idx: 0 }, // 챌
-        { score: 5, idx: 2 }, // 그마
-        { score: 4, idx: 4 }  // 마스터 중하위
-      ],
-      ADC: [
-        { score: 10, idx: 0 }, // 챌
-        { score: 6, idx: 3 }   // 마스터 상위
-      ],
-      TOP: [
-        { score: 10, idx: 0 },  // 챌
-        { score: 8.5, idx: 2 }, // 그마
-        { score: 4, idx: 6 }    // 마빵
-      ],
-      JGL: [
-        { score: 10, idx: 0 },  // 챌
-        { score: 9, idx: 1 },   // 그마 상위
-        { score: 7.5, idx: 3 }, // 마스터 상위
-        { score: 5.5, idx: 6 }  // 마빵
-      ],
-      MID: [
-        { score: 10, idx: 0 }, // 챌
-        { score: 9, idx: 1 },  // 그마 상위
-        { score: 6, idx: 3 }   // 마스터 상위
-      ]
-    };
-
-    function getSoopTierLabel(score, lane = null) {
-      const s = Number(score);
-      const targetLane = LANES.includes(lane) ? lane : 'TOP';
-      const baseScore = LANE_CHALLENGER_SCORE[targetLane] ?? 9;
-      const roundedScore = Math.max(0, Math.min(10, Math.round(s)));
-
-      // 챌 기준점보다 높은 점수(예: SUP 7~10)는 X 처리
-      if (s > baseScore + 0.001) {
-        return { tier: 'X', isEmpty: true, badgeClass: 'border-slate-700/70 bg-slate-900/70 text-slate-500' };
-      }
-
-      const anchors = LANE_TIER_ANCHORS[targetLane];
-      let ladderIdx;
-      let overlapIdx = null;
-
-      if (anchors && anchors.length >= 2) {
-        // 정확한 앵커 일치 여부 먼저 확인
-        const exact = anchors.find(a => Math.abs(a.score - s) < 0.001);
-        if (exact) {
-          ladderIdx = exact.idx;
-        } else if (s >= anchors[0].score) {
-          ladderIdx = anchors[0].idx;
-        } else if (s <= anchors[anchors.length - 1].score) {
-          const last = anchors[anchors.length - 1];
-          const prev = anchors[anchors.length - 2];
-          const slope = (last.idx - prev.idx) / (last.score - prev.score || 1);
-          const rawIdx = last.idx + (s - last.score) * slope;
-          ladderIdx = Math.floor(rawIdx);
-          const ceilIdx = Math.ceil(rawIdx);
-          if (ceilIdx > ladderIdx) overlapIdx = ceilIdx;
-        } else {
-          // 두 앵커 사이 선형 보간 후 경계가 걸치면 윗티어~아랫티어 범위 표기
-          ladderIdx = TIER_LADDER.length - 1;
-          for (let i = 0; i < anchors.length - 1; i++) {
-            const hi = anchors[i];
-            const lo = anchors[i + 1];
-            if (s <= hi.score && s >= lo.score) {
-              const ratio = (hi.score - s) / (hi.score - lo.score || 1);
-              const exactIdx = hi.idx + ratio * (lo.idx - hi.idx);
-              ladderIdx = Math.floor(exactIdx);
-              const ceilIdx = Math.ceil(exactIdx);
-              if (ceilIdx > ladderIdx) overlapIdx = ceilIdx;
-              break;
-            }
-          }
-        }
-      } else {
-        ladderIdx = (baseScore - roundedScore) * 2;
-      }
-
-      ladderIdx = Math.min(TIER_LADDER.length - 1, Math.max(0, ladderIdx));
-      const entry = TIER_LADDER[ladderIdx];
-      if (overlapIdx !== null) {
-        const clampedOverlap = Math.min(TIER_LADDER.length - 1, Math.max(0, overlapIdx));
-        const lowEntry = TIER_LADDER[clampedOverlap];
-        if (lowEntry && lowEntry.tier !== entry.tier) {
-          return {
-            tier: `${entry.tier}~${lowEntry.tier}`,
-            isEmpty: false,
-            badgeClass: entry.badgeClass
-          };
-        }
-      }
-      return { tier: entry.tier, isEmpty: false, badgeClass: entry.badgeClass };
+    // Normalize nowscrim lanes to TOP/JGL/MID/ADC/SUP
+    function normalizeLane(rawLane) {
+      const v = String(rawLane || '').toUpperCase();
+      if (v === 'TOP') return 'TOP';
+      if (v === 'JUNGLE' || v === 'JGL') return 'JGL';
+      if (v === 'MIDDLE' || v === 'MID') return 'MID';
+      if (v === 'BOTTOM' || v === 'ADC') return 'ADC';
+      if (v === 'UTILITY' || v === 'SUP' || v === 'SUPPORT') return 'SUP';
+      return null;
     }
 
-    function getLaneTierInfo(playerId, lane, score) {
-      const numericScore = Number(score);
-      const soop = getSoopTierLabel(numericScore, lane);
-
-      const entries = players
-        .map(p => {
-          const override = sessionScoreOverrides[`${p.id}:${lane}`];
-          const raw = override !== undefined ? Number(override) : p.scores?.[lane];
-          if (raw === null || raw === undefined || Number.isNaN(Number(raw))) return null;
-          return { id: p.id, score: Number(raw) };
-        })
-        .filter(Boolean);
-
-      if (!entries.length) {
-        return { label: `${soop.tier}`, rank: null, total: 0, badgeClass: soop.badgeClass };
+    function extractJsonPayload(rawText) {
+      let cleaned = String(rawText || '').trim();
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try { return JSON.parse(cleaned); } catch (e) {}
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        const sliced = cleaned.slice(firstBrace, lastBrace + 1).replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(sliced);
       }
+      throw new Error('JSON_PARSE_FAILED');
+    }
 
-      const sorted = [...entries].sort((a, b) => b.score - a.score);
-      const rank = sorted.findIndex(e => e.id === playerId && Math.abs(e.score - numericScore) < 0.001);
-      const resolvedRank = rank >= 0 ? rank + 1 : (sorted.filter(e => e.score > numericScore).length + 1);
-      const total = sorted.length;
-
-      return {
-        label: `${soop.tier} · ${resolvedRank}/${total}위`,
-        rank: resolvedRank,
-        total,
-        badgeClass: soop.badgeClass
+    function parseNowscrimJson(data) {
+      const playerById = new Map();
+      (data.players || []).forEach(p => {
+        if (p && p.id !== undefined && p.label) playerById.set(Number(p.id), String(p.label));
+      });
+      const statsMap = {};
+      const ensureEntry = (label) => {
+        if (!statsMap[label]) {
+          statsMap[label] = {
+            label,
+            total: { w: 0, l: 0 },
+            lanes: {
+              TOP: { w: 0, l: 0 },
+              JGL: { w: 0, l: 0 },
+              MID: { w: 0, l: 0 },
+              ADC: { w: 0, l: 0 },
+              SUP: { w: 0, l: 0 }
+            }
+          };
+        }
+        return statsMap[label];
       };
+
+      (data.games || []).forEach(game => {
+        (game.players || []).forEach(gp => {
+          const label = playerById.get(Number(gp.pi));
+          if (!label) return;
+          const entry = ensureEntry(label);
+          const won = !!gp.win;
+          if (won) entry.total.w++; else entry.total.l++;
+          const lane = normalizeLane(gp.lane);
+          if (lane) {
+            if (won) entry.lanes[lane].w++; else entry.lanes[lane].l++;
+          }
+        });
+      });
+      return statsMap;
+    }
+
+    function autoMatchScrimNames() {
+      const labels = Object.keys(scrimStatsByLabel);
+      if (!labels.length) return 0;
+      const norm = (s) => String(s || '').toLowerCase().replace(/[\s#_-]+/g, '');
+      const labelByNorm = new Map();
+      labels.forEach(lbl => {
+        const base = lbl.split('#')[0];
+        labelByNorm.set(norm(lbl), lbl);
+        if (base) labelByNorm.set(norm(base), lbl);
+      });
+      let matched = 0;
+      players.forEach(p => {
+        if (scrimMapByPlayerId[p.id]) return;
+        const found = labelByNorm.get(norm(p.name));
+        if (found) {
+          scrimMapByPlayerId[p.id] = found;
+          matched++;
+        }
+      });
+      return matched;
     }
 
     function estimateScore(player) {
-      const vals = LANES.map(l => player.scores[l]).filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v))).map(Number);
-      if (!vals.length) return 2.5;
+      const vals = LANES
+        .map(l => player?.scores?.[l])
+        .filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v)))
+        .map(Number);
+      if (!vals.length) return 3.0;
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-      return Math.round(Math.max(0, Math.min(10, avg - 0.5)) * 2) / 2;
+      return Math.round(Math.max(0, Math.min(10, avg * 0.85)) * 10) / 10;
+    }
+
+    function renderMatchupBoard() {
+      const board = document.getElementById('matchup-board');
+      const banner = document.getElementById('balance-summary-banner');
+      const candBar = document.getElementById('candidate-bar');
+      const candButtons = document.getElementById('candidate-buttons');
+      const rebalBtn = document.getElementById('btn-rebalance-edited');
+      if (!board) return;
+
+      if (!candidates.length) {
+        banner?.classList.add('hidden');
+        candBar?.classList.add('hidden');
+        board.innerHTML = '<div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-8 text-center text-sm text-slate-400">참가자 10명 또는 20명을 선택한 뒤 <b>최적 밸런스 찾기</b>를 눌러주세요.</div>';
+        return;
+      }
+
+      const current = candidates[activeCandidateIdx] || candidates[0];
+      banner?.classList.remove('hidden');
+      const diffBadge = document.getElementById('diff-badge');
+      if (diffBadge) diffBadge.textContent = `±${Number(current.maxDiff || 0).toFixed(1)} 밸런스`;
+      rebalBtn?.classList.toggle('hidden', !hasEditedSinceBalance);
+
+      if (candidates.length > 1 && candBar && candButtons) {
+        candBar.classList.remove('hidden');
+        candBar.classList.add('flex');
+        candButtons.innerHTML = candidates.map((c, idx) => `
+          <button data-cand-idx="${idx}" type="button" class="rounded-lg border px-2.5 py-1 text-xs font-bold transition ${idx === activeCandidateIdx ? 'border-amber-400 bg-amber-400 text-slate-950' : 'border-[#2a3865] bg-[#182242] text-slate-200 hover:bg-[#22305a]'}">
+            안 ${idx + 1} (±${Number(c.maxDiff || 0).toFixed(1)})
+          </button>
+        `).join('');
+        candButtons.querySelectorAll('[data-cand-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCandidateIdx = Number(btn.dataset.candIdx);
+            swapPick = null;
+            renderMatchupBoard();
+          });
+        });
+      } else {
+        candBar?.classList.add('hidden');
+      }
+
+      const renderRow = (side, mIdx, row) => {
+        const picked = swapPick && swapPick.mIdx === mIdx && swapPick.side === side && swapPick.lane === row.lane;
+        const badge = formatScrimBadgeHtml(row.id, row.lane);
+        return `
+          <div data-swap-m="${mIdx}" data-swap-side="${side}" data-swap-lane="${row.lane}" class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${picked ? 'border-amber-400 bg-amber-400/15' : 'border-[#22305c] bg-[#0c1226] hover:border-blue-400/60'}">
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="w-10 shrink-0 rounded bg-[#182242] py-0.5 text-center text-[11px] font-extrabold text-slate-300">${row.lane}</span>
+              <span class="truncate text-xs font-bold text-white">${row.name}</span>
+              ${row.isLocked ? '<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">고정</span>' : ''}
+              ${badge}
+            </div>
+            <button data-edit-score="1" data-m="${mIdx}" data-side="${side}" data-lane="${row.lane}" type="button" class="shrink-0 rounded-lg border border-[#2f3f72] bg-[#141d38] px-2 py-1 text-xs font-extrabold ${row.isEstimated ? 'text-slate-400' : 'text-amber-300'} hover:border-amber-400">
+              ${Number(row.score).toFixed(1)}${row.isEstimated ? '~' : ''}
+            </button>
+          </div>
+        `;
+      };
+
+      board.innerHTML = current.matches.map((m, mIdx) => `
+        <div class="rounded-2xl border border-[#1d2747] bg-[#11182f] p-4 shadow-xl">
+          <div class="mb-3 flex items-center justify-between text-xs font-extrabold">
+            <span class="text-sky-300">🔵 BLUE 합계 ${Number(m.blueTotal).toFixed(1)}</span>
+            <span class="text-slate-400">${current.matches.length > 1 ? `경기 ${mIdx + 1} · ` : ''}차이 ±${Number(m.diff).toFixed(1)}</span>
+            <span class="text-rose-300">🔴 RED 합계 ${Number(m.redTotal).toFixed(1)}</span>
+          </div>
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div class="space-y-1.5">${m.blue.map(r => renderRow('blue', mIdx, r)).join('')}</div>
+            <div class="space-y-1.5">${m.red.map(r => renderRow('red', mIdx, r)).join('')}</div>
+          </div>
+        </div>
+      `).join('');
+
+      board.querySelectorAll('[data-swap-m]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-edit-score]')) return;
+          const mIdx = Number(card.dataset.swapM);
+          const side = card.dataset.swapSide;
+          const lane = card.dataset.swapLane;
+          if (!swapPick) {
+            swapPick = { mIdx, side, lane };
+            renderMatchupBoard();
+            return;
+          }
+          if (swapPick.mIdx !== mIdx) {
+            swapPick = { mIdx, side, lane };
+            renderMatchupBoard();
+            return;
+          }
+          const match = candidates[activeCandidateIdx].matches[mIdx];
+          const a = match[swapPick.side].find(x => x.lane === swapPick.lane);
+          const b = match[side].find(x => x.lane === lane);
+          if (a && b && !(a.id === b.id && a.lane === b.lane)) {
+            const tmp = { id: a.id, name: a.name, score: a.score, isEstimated: a.isEstimated, isLocked: a.isLocked };
+            a.id = b.id; a.name = b.name; a.score = b.score; a.isEstimated = b.isEstimated; a.isLocked = b.isLocked;
+            b.id = tmp.id; b.name = tmp.name; b.score = tmp.score; b.isEstimated = tmp.isEstimated; b.isLocked = tmp.isLocked;
+            match.blueTotal = Math.round(match.blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
+            match.redTotal = Math.round(match.red.reduce((s, x) => s + x.score, 0) * 10) / 10;
+            match.diff = Math.round(Math.abs(match.blueTotal - match.redTotal) * 10) / 10;
+            candidates[activeCandidateIdx].maxDiff = Math.max(...candidates[activeCandidateIdx].matches.map(x => x.diff));
+          }
+          swapPick = null;
+          renderMatchupBoard();
+        });
+      });
+
+      const scoreModal = document.getElementById('score-modal');
+      const scoreDesc = document.getElementById('score-modal-desc');
+      const scoreInput = document.getElementById('score-modal-input');
+      const scoreSaveDb = document.getElementById('score-modal-save-db');
+      let editingTarget = null;
+
+      board.querySelectorAll('[data-edit-score]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mIdx = Number(btn.dataset.m);
+          const side = btn.dataset.side;
+          const lane = btn.dataset.lane;
+          const row = candidates[activeCandidateIdx].matches[mIdx][side].find(x => x.lane === lane);
+          if (!row) return;
+          editingTarget = { mIdx, side, lane, row };
+          scoreDesc.textContent = `${row.name} (${lane}) 점수 수정`;
+          scoreInput.value = Number(row.score).toFixed(1);
+          scoreModal.classList.remove('hidden');
+          scoreModal.classList.add('flex');
+        });
+      });
+
+      const closeScoreModal = () => {
+        scoreModal?.classList.add('hidden');
+        scoreModal?.classList.remove('flex');
+        editingTarget = null;
+      };
+      document.getElementById('score-modal-cancel')?.addEventListener('click', closeScoreModal, { once: true });
+      document.getElementById('score-modal-apply')?.addEventListener('click', () => {
+        if (!editingTarget) return;
+        const val = Math.max(0, Math.min(10, Number(scoreInput.value)));
+        const { mIdx, side, lane, row } = editingTarget;
+        row.score = val;
+        row.isEstimated = false;
+        sessionScoreOverrides[`${row.id}:${lane}`] = val;
+        if (scoreSaveDb?.checked) {
+          const p = getPlayerById(row.id);
+          if (p) { p.scores[lane] = val; savePlayers(); }
+        }
+        const match = candidates[activeCandidateIdx].matches[mIdx];
+        match.blueTotal = Math.round(match.blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
+        match.redTotal = Math.round(match.red.reduce((s, x) => s + x.score, 0) * 10) / 10;
+        match.diff = Math.round(Math.abs(match.blueTotal - match.redTotal) * 10) / 10;
+        candidates[activeCandidateIdx].maxDiff = Math.max(...candidates[activeCandidateIdx].matches.map(x => x.diff));
+        hasEditedSinceBalance = true;
+        closeScoreModal();
+        renderMatchupBoard();
+        showToast('점수가 반영되었습니다.');
+      }, { once: true });
+    }
+
+    function formatRateCell(rec, isLinked = false) {
+      if (!rec) {
+        return isLinked
+          ? '<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[11px] font-bold text-slate-400">판수 X</span>'
+          : '<span class="text-slate-600">-</span>';
+      }
+      const total = rec.w + rec.l;
+      if (!total) {
+        return isLinked
+          ? '<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[11px] font-bold text-slate-400">판수 X</span>'
+          : '<span class="text-slate-600">-</span>';
+      }
+      const pct = Math.round((rec.w / total) * 100);
+      const tone = pct >= 55 ? 'text-emerald-300' : pct <= 44 ? 'text-rose-300' : 'text-amber-300';
+      return `<div class="leading-tight"><div class="font-extrabold ${tone}">${pct}%</div><div class="text-[11px] text-slate-400">${rec.w}승 ${rec.l}패</div></div>`;
+    }
+
+    function formatScrimBadgeHtml(playerId, lane) {
+      const label = scrimMapByPlayerId[playerId];
+      if (!label) return '';
+      const entry = scrimStatsByLabel[label];
+      if (!entry) {
+        return '<span class="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-bold text-slate-400">판수 X</span>';
+      }
+      const rec = lane ? entry.lanes[lane] : entry.total;
+      const total = (rec?.w || 0) + (rec?.l || 0);
+      if (!total) {
+        return '<span class="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[11px] font-bold text-slate-400">판수 X</span>';
+      }
+      const pct = Math.round((rec.w / total) * 100);
+      const cls = pct >= 55
+        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+        : pct <= 44
+          ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+          : 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+      return `<span class="rounded border px-1.5 py-0.5 text-[11px] font-bold ${cls}">${pct}% (${rec.w}-${rec.l})</span>`;
+    }
+
+    function renderScrimStatsTable() {
+      const tbody = document.getElementById('scrim-tbody');
+      const summary = document.getElementById('scrim-summary-text');
+      const q = (document.getElementById('scrim-search')?.value || '').trim().toLowerCase();
+      const labels = Object.keys(scrimStatsByLabel);
+      const totalGames = labels.length
+        ? Math.max(0, ...labels.map(k => (scrimStatsByLabel[k].total.w + scrimStatsByLabel[k].total.l)))
+        : 0;
+      const mappedCount = players.filter(p => scrimMapByPlayerId[p.id] && scrimStatsByLabel[scrimMapByPlayerId[p.id]]).length;
+      summary.textContent = labels.length
+        ? `불러온 닉네임 ${labels.length}명 · 연결된 멤버 ${mappedCount}/${players.length}명 · 최대 ${totalGames}경기 기준`
+        : 'nowscrim 경기 기록이 없습니다. [전적실 연동]으로 불러오세요.';
+
+      const filtered = players.filter(p => {
+        const lbl = scrimMapByPlayerId[p.id] || '';
+        return !q || p.name.toLowerCase().includes(q) || lbl.toLowerCase().includes(q);
+      });
+
+      tbody.innerHTML = filtered.map(p => {
+        const lbl = scrimMapByPlayerId[p.id] || '';
+        const isLinked = !!lbl;
+        const entry = lbl ? scrimStatsByLabel[lbl] : null;
+        return `
+          <tr class="hover:bg-[#17203d]/60">
+            <td class="px-3 py-2 font-bold text-white">${p.name}</td>
+            <td class="px-3 py-2 text-xs ${entry ? 'text-cyan-300' : isLinked ? 'text-amber-300' : 'text-slate-500'}">${lbl || '미연결'}</td>
+            ${LANES.map(l => `<td class="px-2 py-2 text-center">${formatRateCell(entry?.lanes[l], isLinked)}</td>`).join('')}
+            <td class="px-2 py-2 text-center">${formatRateCell(entry?.total, isLinked)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderScrimMappingUI() {
+      const box = document.getElementById('scrim-mapping-list');
+      const labels = Object.keys(scrimStatsByLabel).sort((a, b) => a.localeCompare(b, 'ko'));
+      if (!labels.length) {
+        box.innerHTML = '<div class="text-xs text-slate-500">먼저 전적실 JSON을 불러오면 닉네임 목록이 표시됩니다.</div>';
+        return;
+      }
+      box.innerHTML = players.map(p => {
+        const cur = scrimMapByPlayerId[p.id] || '';
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-[#1d2747] bg-[#11182f] px-2.5 py-1.5">
+            <span class="text-xs font-bold text-white">${p.name}</span>
+            <select data-map-pid="${p.id}" class="max-w-[260px] flex-1 rounded-lg border border-[#2f3f72] bg-[#0b1020] px-2 py-1 text-xs text-cyan-200 focus:outline-none">
+              <option value="">-- 미연결 --</option>
+              ${labels.map(lbl => `<option value="${lbl.replace(/"/g, '&quot;')}" ${cur === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyScrimJsonText(rawText) {
+      const parsed = extractJsonPayload(rawText);
+      if (!Array.isArray(parsed?.players) && !Array.isArray(parsed?.games)) {
+        throw new Error('INVALID_SCHEMA');
+      }
+      scrimStatsByLabel = parseNowscrimJson(parsed);
+      const matched = autoMatchScrimNames();
+      saveScrimDataLocal();
+      const labelCount = Object.keys(scrimStatsByLabel).length;
+      document.getElementById('scrim-parse-status').textContent = `분석 완료: ${labelCount}명 · 자동 연결 ${matched}명`;
+      renderScrimMappingUI();
+      renderScrimStatsTable();
+      renderMatchupBoard();
+      showToast(`전적실 분석 완료 (${labelCount}명)`);
     }
 
     function getEffectiveScore(player, lane) {
@@ -982,13 +978,15 @@
         const target = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach(b => {
           b.className = b === btn
-            ? 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm'
-            : 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm';
+            ? 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow transition sm:text-sm'
+            : 'tab-btn min-h-[40px] flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition sm:text-sm';
         });
         document.getElementById('tab-balancer').classList.toggle('hidden', target !== 'balancer');
         document.getElementById('tab-editor').classList.toggle('hidden', target !== 'editor');
+        document.getElementById('tab-scrim').classList.toggle('hidden', target !== 'scrim');
         document.getElementById('tab-discord').classList.toggle('hidden', target !== 'discord');
         if (target === 'editor') renderEditor();
+        if (target === 'scrim') renderScrimStatsTable();
         if (target === 'discord') renderDiscordPreview();
       });
     });
@@ -1004,88 +1002,6 @@
         });
         updateSelectionUI();
       });
-    });
-
-    // Preference Modal
-    let prefEditingPlayerId = null;
-    let prefDraft = {};
-    const prefModal = document.getElementById('pref-modal');
-    const closePrefModal = () => {
-      prefModal.classList.add('hidden');
-      prefModal.classList.remove('flex');
-      prefEditingPlayerId = null;
-    };
-    document.getElementById('pref-cancel-btn').addEventListener('click', closePrefModal);
-    prefModal.addEventListener('click', (e) => { if (e.target === prefModal) closePrefModal(); });
-
-    function renderPrefRows() {
-      const rowsEl = document.getElementById('pref-modal-rows');
-      const labels = [
-        { k: 'primary', t: '주', active: 'border-amber-400 bg-amber-400 text-slate-950' },
-        { k: 'secondary', t: '부', active: 'border-sky-400 bg-sky-500 text-white' },
-        { k: 'normal', t: '가능', active: 'border-slate-400 bg-slate-600 text-white' },
-        { k: 'avoid', t: '비선호', active: 'border-rose-400 bg-rose-500 text-white' }
-      ];
-      rowsEl.innerHTML = LANES.map(l => `
-        <div class="flex items-center justify-between rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
-          <span class="text-xs font-extrabold text-white">${l}</span>
-          <div class="flex gap-1">
-            ${labels.map(item => {
-              const isOn = prefDraft[l] === item.k;
-              return `<button data-pl="${l}" data-pk="${item.k}" type="button" class="rounded-lg border px-2.5 py-1 text-[12px] font-bold transition ${isOn ? item.active : 'border-[#2a3865] bg-[#121930] text-slate-300 hover:text-white'}">${item.t}</button>`;
-            }).join('')}
-          </div>
-        </div>
-      `).join('');
-
-      rowsEl.querySelectorAll('[data-pl]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const lane = btn.dataset.pl;
-          const key = btn.dataset.pk;
-          if (key === 'primary') {
-            LANES.forEach(l => { if (prefDraft[l] === 'primary') prefDraft[l] = 'normal'; });
-          } else if (key === 'secondary') {
-            LANES.forEach(l => { if (prefDraft[l] === 'secondary') prefDraft[l] = 'normal'; });
-          }
-          prefDraft[lane] = key;
-          renderPrefRows();
-        });
-      });
-    }
-
-    function openPrefModal(playerId) {
-      const p = getPlayerById(playerId);
-      if (!p) return;
-      prefEditingPlayerId = playerId;
-      prefDraft = { ...getPlayerPrefMap(p) };
-      document.getElementById('pref-modal-title').textContent = `${p.name} 라인 선호`;
-      renderPrefRows();
-      prefModal.classList.remove('hidden');
-      prefModal.classList.add('flex');
-    }
-
-    document.getElementById('pref-reset-btn').addEventListener('click', () => {
-      const p = getPlayerById(prefEditingPlayerId);
-      if (!p) return;
-      delete linePreferences[p.id];
-      prefDraft = { ...getPlayerPrefMap({ ...p, id: '__reset__' }) };
-      const base = getDefaultPrimarySecondary(p);
-      prefDraft = {};
-      LANES.forEach(l => {
-        if (l === base.primary) prefDraft[l] = 'primary';
-        else if (l === base.secondary) prefDraft[l] = 'secondary';
-        else prefDraft[l] = 'normal';
-      });
-      renderPrefRows();
-    });
-
-    document.getElementById('pref-apply-btn').addEventListener('click', () => {
-      if (!prefEditingPlayerId) return;
-      linePreferences[prefEditingPlayerId] = { ...prefDraft };
-      savePreferences();
-      closePrefModal();
-      updateSelectionUI();
-      showToast('라인 선호도가 적용되었습니다.');
     });
 
     // Discord Paste Auto-Select
@@ -1148,7 +1064,7 @@
     function updateSelectionUI() {
       const count = selectedIds.size;
       const target = count > 10 ? 20 : 10;
-      const maxPerLane = target / 5; // 2 for 10p, 4 for 20p
+      const maxPerLane = target / 5;
       document.getElementById('selected-count-badge').textContent = `${count} / ${target}명`;
       document.getElementById('selected-count-inline').textContent = `${count}`;
       document.getElementById('target-count-inline').textContent = `${target}`;
@@ -1167,102 +1083,425 @@
       chipsEl.innerHTML = list.map(p => {
         const locked = lockedLanes[p.id] || '';
         if (mode !== 'free' && locked) { laneCounts[locked]++; lockedCount++; }
-        const prefMap = getPlayerPrefMap(p);
-        const laneBadgesHtml = LANES.map(l => {
-          const st = prefMap[l];
-          let cls = 'border-[#243260] bg-[#131b36] text-slate-500';
-          if (st === 'primary') cls = 'border-amber-400 bg-amber-400 text-slate-950 font-black';
-          else if (st === 'secondary') cls = 'border-sky-400 bg-sky-500 text-white font-black';
-          else if (st === 'avoid') cls = 'border-rose-500/70 bg-rose-500/20 text-rose-300 line-through font-bold';
-          return `<span class="rounded px-1.5 py-0.5 text-[12px] leading-none border ${cls}">${l}</span>`;
-        }).join('');
         const selHtml = mode !== 'free' ? `
-          <select data-lock-id="${p.id}" class="rounded-md border border-[#2f3f72] bg-[#0b1020] px-1.5 py-1 text-xs font-bold text-amber-300 focus:outline-none">
-            <option value="" ${!locked ? 'selected' : ''}>자동</option>
+          <select data-lock-id="${p.id}" class="rounded-md border border-[#2f3f72] bg-[#0b1020] px-1 py-0.5 text-[12px] font-bold text-amber-300 focus:outline-none">
+            <option value="" ${!locked ? 'selected' : ''}>자유</option>
             ${LANES.map(l => `<option value="${l}" ${locked === l ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         ` : '';
         return `
-          <div class="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#2a3865] bg-[#0e152b] px-3 py-2 text-sm font-bold text-white">
-            <div class="flex min-w-0 flex-wrap items-center gap-2">
-              <button data-pref-id="${p.id}" type="button" class="truncate text-sm font-extrabold hover:text-amber-300 transition" title="클릭해 라인 선호 변경">${p.name}</button>
-              <div class="flex flex-wrap items-center gap-1">${laneBadgesHtml}</div>
-            </div>
-            <div class="flex shrink-0 items-center gap-1.5">
+          <div class="inline-flex items-center gap-1 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2 py-1 text-xs font-bold text-white">
+            <span>${p.name}</span>
             ${selHtml}
-            <button data-remove-id="${p.id}" type="button" class="rounded-md px-1.5 py-0.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-400 transition">✕</button>
+            <button data-remove-id="${p.id}" type="button" class="text-slate-400 hover:text-rose-400">✕</button>
           </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
 
-    chipsEl.querySelectorAll('[data-pref-id]').forEach(btn => {
-      btn.addEventListener('click', () => openPrefModal(btn.dataset.prefId));
-    });
-
-    chipsEl.querySelectorAll('[data-lock-id]').forEach(sel => {
-      sel.addEventListener('change', () => {
-        const id = sel.dataset.lockId;
-        if (sel.value) lockedLanes[id] = sel.value;
-        else delete lockedLanes[id];
+      chipsEl.querySelectorAll('[data-remove-id]').forEach(b => b.addEventListener('click', () => {
+        selectedIds.delete(b.dataset.removeId);
+        delete lockedLanes[b.dataset.removeId];
         updateSelectionUI();
-      });
-    });
-
-    chipsEl.querySelectorAll('[data-remove-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.removeId;
-        selectedIds.delete(id);
-        delete lockedLanes[id];
+      }));
+      chipsEl.querySelectorAll('[data-lock-id]').forEach(s => s.addEventListener('change', () => {
+        if (s.value) lockedLanes[s.dataset.lockId] = s.value;
+        else delete lockedLanes[s.dataset.lockId];
         updateSelectionUI();
-      });
-    });
+      }));
 
-    const overflowLanes = LANES.filter(l => laneCounts[l] > maxPerLane);
-    if (overflowLanes.length > 0) {
-      warnEl.textContent = `경고: ${overflowLanes.join(', ')} 라인에 최대 ${maxPerLane}명을 초과해 고정되었습니다.`;
-      warnEl.classList.remove('hidden');
-    } else {
-      warnEl.classList.add('hidden');
-    }
-
-    if (mode === 'hybrid') {
-      hintEl.textContent = `원하는 멤버만 고정하세요 (${lockedCount}명 고정 · 나머지 자동)`;
-      resetBtn.classList.toggle('hidden', lockedCount === 0);
-    } else if (mode === 'fixed') {
-      hintEl.textContent = `모든 멤버의 라인을 지정하세요 (${lockedCount}/${target}명 지정)`;
-      resetBtn.classList.toggle('hidden', lockedCount === 0);
-    } else {
-      hintEl.textContent = '';
-      resetBtn.classList.add('hidden');
-    }
-
-    const validCount = count === 10 || count === 20;
-    const fixedInvalid = mode === 'fixed' && (lockedCount !== target || LANES.some(l => laneCounts[l] !== maxPerLane));
-    if (balBtn) {
-      balBtn.disabled = !validCount || overflowLanes.length > 0 || fixedInvalid;
-    }
-  }
-
-  let editingRow = null;
-    document.getElementById('score-modal-cancel').addEventListener('click', () => {
-      document.getElementById('score-modal').classList.add('hidden');
-      document.getElementById('score-modal').classList.remove('flex');
-    });
-    document.getElementById('score-modal-apply').addEventListener('click', () => {
-      if (!editingRow) return;
-      const v = Math.max(0, Math.min(10, Number(document.getElementById('score-modal-input').value)));
-      if (Number.isNaN(v)) return;
-      editingRow.score = v; editingRow.isEstimated = false;
-      sessionScoreOverrides[`${editingRow.id}:${editingRow.lane}`] = v;
-      if (document.getElementById('score-modal-save-db').checked) {
-        const p = getPlayerById(editingRow.id);
-        if (p) { p.scores[editingRow.lane] = v; savePlayers(); }
+      const overflow = LANES.filter(l => laneCounts[l] > maxPerLane);
+      if (overflow.length) {
+        warnEl.textContent = `경고: ${overflow.join(', ')} 라인에 최대 ${maxPerLane}명 초과 고정됨`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
       }
-      hasEditedSinceBalance = true;
-      document.getElementById('score-modal').classList.add('hidden');
-      document.getElementById('score-modal').classList.remove('flex');
+
+      if (mode === 'hybrid') {
+        hintEl.textContent = `${lockedCount}명 고정 · 나머지 자동`;
+        resetBtn.classList.toggle('hidden', lockedCount === 0);
+      } else if (mode === 'fixed') {
+        hintEl.textContent = `${lockedCount}/${target}명 지정`;
+        resetBtn.classList.toggle('hidden', lockedCount === 0);
+      } else {
+        hintEl.textContent = '';
+        resetBtn.classList.add('hidden');
+      }
+
+      const validCount = count === 10 || count === 20;
+      const fixedInvalid = mode === 'fixed' && (lockedCount !== count || LANES.some(l => laneCounts[l] !== maxPerLane));
+      balBtn.disabled = !validCount || overflow.length > 0 || fixedInvalid;
+    }
+
+    document.getElementById('player-search').addEventListener('input', renderPool);
+    document.getElementById('btn-clear-selection').addEventListener('click', () => { selectedIds.clear(); lockedLanes = {}; updateSelectionUI(); });
+    document.getElementById('btn-reset-locks').addEventListener('click', () => { lockedLanes = {}; updateSelectionUI(); });
+    document.getElementById('btn-random-10').addEventListener('click', () => {
+      if (players.length < 10) { showToast('등록된 멤버가 10명 미만입니다.'); return; }
+      selectedIds = new Set([...players].sort(() => Math.random() - 0.5).slice(0, 10).map(p => p.id));
+      lockedLanes = {};
+      updateSelectionUI();
+      showToast('무작위 10명이 선택되었습니다.');
+    });
+
+    // Quick Guest
+    document.getElementById('btn-add-guest').addEventListener('click', () => {
+      const name = document.getElementById('guest-name').value.trim();
+      if (!name) { showToast('용병 이름을 입력해 주세요.'); return; }
+      const scores = {};
+      LANES.forEach(l => { const v = document.getElementById(`guest-${l}`).value; scores[l] = v === '' ? null : Number(v); });
+      const newP = { id: 'g_' + Date.now(), name, scores };
+      players.push(newP);
+      if (selectedIds.size < 20) selectedIds.add(newP.id);
+      savePlayers();
+      document.getElementById('guest-name').value = '';
+      LANES.forEach(l => document.getElementById(`guest-${l}`).value = '');
+      updateSelectionUI();
+      showToast(`${name}님이 추가되었습니다.`);
+    });
+
+    // Balancing
+    function buildSingleMatch(tenPlayers) {
+      const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
+      const free = [];
+      tenPlayers.forEach(p => {
+        if (mode !== 'free' && lockedLanes[p.id]) slots[lockedLanes[p.id]].push(p);
+        else free.push(p);
+      });
+      const open = [];
+      LANES.forEach(l => {
+        while (slots[l].length + open.filter(x => x === l).length < 2) open.push(l);
+      });
+      const sf = [...free].sort(() => Math.random() - 0.5);
+      open.forEach((l, i) => { if (sf[i]) slots[l].push(sf[i]); });
+      const blue = [], red = [];
+      LANES.forEach(l => {
+        const pair = slots[l];
+        const flip = Math.random() < 0.5;
+        const pB = flip ? pair[0] : pair[1];
+        const pR = flip ? pair[1] : pair[0];
+        const sB = getEffectiveScore(pB, l);
+        const sR = getEffectiveScore(pR, l);
+        blue.push({ id: pB.id, name: pB.name, lane: l, score: sB.score, isEstimated: sB.isEstimated, isLocked: mode !== 'free' && lockedLanes[pB.id] === l });
+        red.push({ id: pR.id, name: pR.name, lane: l, score: sR.score, isEstimated: sR.isEstimated, isLocked: mode !== 'free' && lockedLanes[pR.id] === l });
+      });
+      const bT = Math.round(blue.reduce((a, x) => a + x.score, 0) * 10) / 10;
+      const rT = Math.round(red.reduce((a, x) => a + x.score, 0) * 10) / 10;
+      const est = [...blue, ...red].filter(x => x.isEstimated).length;
+      return { blue, red, blueTotal: bT, redTotal: rT, diff: Math.round(Math.abs(bT - rT) * 10) / 10, rank: Math.abs(bT - rT) + est * 0.15 };
+    }
+
+    function runBalancing() {
+      const list = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      if (list.length !== 10 && list.length !== 20) return;
+
+      const results = [];
+      const iter = list.length === 20 ? 800 : 1200;
+      for (let i = 0; i < iter; i++) {
+        if (list.length === 10) {
+          const m = buildSingleMatch(list);
+          results.push({ matches: [m], maxDiff: m.diff, rank: m.rank });
+        } else {
+          const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
+          const free = [];
+          list.forEach(p => {
+            if (mode !== 'free' && lockedLanes[p.id]) slots[lockedLanes[p.id]].push(p);
+            else free.push(p);
+          });
+          const open = [];
+          LANES.forEach(l => {
+            while (slots[l].length + open.filter(x => x === l).length < 4) open.push(l);
+          });
+          const sf = [...free].sort(() => Math.random() - 0.5);
+          open.forEach((l, j) => { if (sf[j]) slots[l].push(sf[j]); });
+          const g1 = [], g2 = [];
+          LANES.forEach(l => {
+            const sp = [...slots[l]].sort(() => Math.random() - 0.5);
+            g1.push(sp[0], sp[1]);
+            g2.push(sp[2], sp[3]);
+          });
+          const m1 = buildSingleMatch(g1);
+          const m2 = buildSingleMatch(g2);
+          results.push({ matches: [m1, m2], maxDiff: Math.max(m1.diff, m2.diff), rank: m1.rank + m2.rank });
+        }
+      }
+      results.sort((a, b) => a.rank - b.rank);
+      candidates = results.slice(0, 4);
+      activeCandidateIdx = 0;
+      swapPick = null;
+      hasEditedSinceBalance = false;
       renderMatchupBoard();
+      showToast(list.length === 20 ? '4팀(2경기) 최적 밸런스를 찾았습니다!' : '2팀(1경기) 최적 밸런스를 찾았습니다!');
+    }
+
+    document.getElementById('btn-balance').addEventListener('click', () => {
+      const list = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
+      const missing = [];
+      list.forEach(p => {
+        if (mode !== 'free' && lockedLanes[p.id]) {
+          const lane = lockedLanes[p.id];
+          if (p.scores[lane] === null || p.scores[lane] === undefined) {
+            missing.push({ player: p, lane });
+          }
+        }
+      });
+
+      if (missing.length > 0) {
+        const modal = document.getElementById('missing-score-modal');
+        const box = document.getElementById('missing-score-list');
+        box.innerHTML = missing.map(({ player, lane }, idx) => `
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
+            <span class="text-xs font-bold text-white">${player.name} (${lane})</span>
+            <input data-miss-idx="${idx}" type="number" step="0.5" min="0" max="10" value="${estimateScore(player)}" class="no-spin w-20 rounded-lg border border-[#334375] bg-[#121930] px-2 py-1 text-center text-xs font-bold text-amber-300" />
+          </div>
+        `).join('');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const closeMiss = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+        document.getElementById('missing-skip-btn').onclick = () => {
+          closeMiss();
+          runBalancing();
+        };
+        document.getElementById('missing-apply-btn').onclick = () => {
+          const saveDb = document.getElementById('missing-save-db').checked;
+          box.querySelectorAll('[data-miss-idx]').forEach(inp => {
+            const { player, lane } = missing[Number(inp.dataset.missIdx)];
+            const val = Math.max(0, Math.min(10, Number(inp.value)));
+            sessionScoreOverrides[`${player.id}:${lane}`] = val;
+            if (saveDb) {
+              player.scores[lane] = val;
+            }
+          });
+          if (saveDb) savePlayers();
+          closeMiss();
+          runBalancing();
+        };
+        return;
+      }
+
+      runBalancing();
+    });
+
+    document.getElementById('btn-rebalance-edited')?.addEventListener('click', () => {
+      sessionScoreOverrides = {};
+      runBalancing();
+    });
+
+    // Nickname Link Modal Events
+    const linkModal = document.getElementById('link-modal');
+    const linkMemberSearch = document.getElementById('link-member-search');
+    const linkMemberSelect = document.getElementById('link-member-select');
+    const linkNicknameInput = document.getElementById('link-nickname-input');
+    const linkNicknameSelect = document.getElementById('link-nickname-select');
+    const linkNicknameDatalist = document.getElementById('scrim-nickname-datalist');
+    const linkPreviewStatus = document.getElementById('link-preview-status');
+
+    function getSortedNicknameLabels() {
+      const fromStats = Object.keys(scrimStatsByLabel);
+      const fromMap = Object.values(scrimMapByPlayerId).filter(Boolean);
+      return Array.from(new Set([...fromStats, ...fromMap])).sort((a, b) => a.localeCompare(b, 'ko'));
+    }
+
+    function updateLinkPreviewStatus() {
+      const pid = linkMemberSelect.value;
+      const p = getPlayerById(pid);
+      const nick = (linkNicknameInput.value || linkNicknameSelect.value || '').trim();
+      if (!p) {
+        linkPreviewStatus.textContent = '멤버를 선택해 주세요.';
+        return;
+      }
+      if (!nick) {
+        linkPreviewStatus.textContent = `${p.name}님: 현재 미연결`;
+        return;
+      }
+      const entry = scrimStatsByLabel[nick];
+      const total = entry ? (entry.total.w + entry.total.l) : 0;
+      linkPreviewStatus.textContent = total
+        ? `${p.name} ↔ ${nick} (${entry.total.w}승 ${entry.total.l}패)`
+        : `${p.name} ↔ ${nick} (판수 X)`;
+    }
+
+    function renderLinkModalControls(preferredPlayerId = null) {
+      const q = (linkMemberSearch.value || '').trim().toLowerCase();
+      const filteredMembers = players.filter(p => !q || p.name.toLowerCase().includes(q));
+      const listForSelect = filteredMembers.length ? filteredMembers : players;
+      const currentPid = preferredPlayerId || linkMemberSelect.value || listForSelect[0]?.id || '';
+
+      linkMemberSelect.innerHTML = listForSelect.map(p => {
+        const linked = scrimMapByPlayerId[p.id];
+        return `<option value="${p.id}" ${p.id === currentPid ? 'selected' : ''}>${p.name}${linked ? ` (${linked})` : ''}</option>`;
+      }).join('');
+
+      const labels = getSortedNicknameLabels();
+      linkNicknameDatalist.innerHTML = labels.map(lbl => `<option value="${lbl.replace(/"/g, '&quot;')}"></option>`).join('');
+
+      const mappedNick = scrimMapByPlayerId[linkMemberSelect.value] || '';
+      const optionLabels = mappedNick && !labels.includes(mappedNick) ? [mappedNick, ...labels] : labels;
+      linkNicknameSelect.innerHTML = [
+        '<option value="">-- 닉네임 선택 또는 직접 입력 --</option>',
+        ...optionLabels.map(lbl => `<option value="${lbl.replace(/"/g, '&quot;')}" ${lbl === mappedNick ? 'selected' : ''}>${lbl}</option>`)
+      ].join('');
+      linkNicknameInput.value = mappedNick;
+
+      const listBox = document.getElementById('link-current-list');
+      listBox.innerHTML = players.map(p => {
+        const nick = scrimMapByPlayerId[p.id] || '';
+        const entry = nick ? scrimStatsByLabel[nick] : null;
+        const total = entry ? (entry.total.w + entry.total.l) : 0;
+        const statusText = !nick
+          ? '<span class="text-slate-500">미연결</span>'
+          : total
+            ? `<span class="text-cyan-300">${nick}</span> <span class="text-slate-400">(${entry.total.w}승 ${entry.total.l}패)</span>`
+            : `<span class="text-amber-300">${nick}</span> <span class="text-slate-400">(판수 X)</span>`;
+        return `
+          <button data-pick-pid="${p.id}" type="button" class="flex w-full items-center justify-between rounded-lg border border-[#1d2747] bg-[#11182f] px-3 py-2 text-left text-xs hover:border-amber-400/60 transition">
+            <span class="font-bold text-white">${p.name}</span>
+            <span>${statusText}</span>
+          </button>
+        `;
+      }).join('');
+
+      listBox.querySelectorAll('[data-pick-pid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.pickPid;
+          linkMemberSelect.value = pid;
+          const nick = scrimMapByPlayerId[pid] || '';
+          linkNicknameInput.value = nick;
+          linkNicknameSelect.value = nick;
+          updateLinkPreviewStatus();
+        });
+      });
+
+      updateLinkPreviewStatus();
+    }
+
+    const openLinkModal = () => {
+      linkMemberSearch.value = '';
+      renderLinkModalControls();
+      linkModal.classList.remove('hidden');
+      linkModal.classList.add('flex');
+    };
+    const closeLinkModal = () => {
+      linkModal.classList.add('hidden');
+      linkModal.classList.remove('flex');
+    };
+
+    document.getElementById('btn-open-link-modal').addEventListener('click', openLinkModal);
+    document.getElementById('link-modal-close').addEventListener('click', closeLinkModal);
+    document.getElementById('link-modal-done').addEventListener('click', closeLinkModal);
+
+    linkMemberSearch.addEventListener('input', () => renderLinkModalControls());
+    linkMemberSelect.addEventListener('change', () => {
+      const nick = scrimMapByPlayerId[linkMemberSelect.value] || '';
+      linkNicknameInput.value = nick;
+      linkNicknameSelect.value = nick;
+      updateLinkPreviewStatus();
+    });
+    linkNicknameSelect.addEventListener('change', () => {
+      linkNicknameInput.value = linkNicknameSelect.value;
+      updateLinkPreviewStatus();
+    });
+    linkNicknameInput.addEventListener('input', () => {
+      const val = linkNicknameInput.value;
+      const hasOpt = Array.from(linkNicknameSelect.options).some(o => o.value === val);
+      linkNicknameSelect.value = hasOpt ? val : '';
+      updateLinkPreviewStatus();
+    });
+
+    document.getElementById('btn-link-apply').addEventListener('click', () => {
+      const pid = linkMemberSelect.value;
+      const p = getPlayerById(pid);
+      if (!p) { showToast('내전 멤버를 선택해 주세요.'); return; }
+      const nick = (linkNicknameInput.value || linkNicknameSelect.value || '').trim();
+      if (!nick) { showToast('연동할 닉네임을 선택하거나 입력해 주세요.'); return; }
+      scrimMapByPlayerId[pid] = nick;
+      saveScrimDataLocal();
+      renderLinkModalControls(pid);
+      renderScrimStatsTable();
+      renderMatchupBoard();
+      showToast(`${p.name} ↔ ${nick} 연동 완료!`);
+    });
+
+    document.getElementById('btn-link-unlink').addEventListener('click', () => {
+      const pid = linkMemberSelect.value;
+      const p = getPlayerById(pid);
+      if (!p) return;
+      delete scrimMapByPlayerId[pid];
+      saveScrimDataLocal();
+      renderLinkModalControls(pid);
+      renderScrimStatsTable();
+      renderMatchupBoard();
+      showToast(`${p.name}님 연동이 해제되었습니다.`);
+    });
+
+    // Scrim Modal Events
+    const scrimModal = document.getElementById('scrim-modal');
+    const openScrimModal = () => {
+      renderScrimMappingUI();
+      const labelCount = Object.keys(scrimStatsByLabel).length;
+      document.getElementById('scrim-parse-status').textContent = labelCount
+        ? `저장된 전적: ${labelCount}명`
+        : '저장된 전적 데이터 없음';
+      scrimModal.classList.remove('hidden'); scrimModal.classList.add('flex');
+    };
+    const closeScrimModal = () => { scrimModal.classList.add('hidden'); scrimModal.classList.remove('flex'); };
+    document.getElementById('btn-open-scrim-modal').addEventListener('click', openScrimModal);
+    document.getElementById('scrim-modal-close').addEventListener('click', closeScrimModal);
+    document.getElementById('scrim-modal-close-2').addEventListener('click', closeScrimModal);
+    document.getElementById('scrim-search').addEventListener('input', renderScrimStatsTable);
+
+    document.getElementById('btn-scrim-parse').addEventListener('click', () => {
+      try {
+        applyScrimJsonText(document.getElementById('scrim-json-input').value);
+      } catch (e) {
+        document.getElementById('scrim-parse-status').textContent = 'JSON 파싱 실패 — 전체 응답 JSON인지 확인해 주세요.';
+        showToast('JSON 파싱에 실패했습니다.');
+      }
+    });
+
+    document.getElementById('scrim-file-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        document.getElementById('scrim-json-input').value = text;
+        try {
+          applyScrimJsonText(text);
+        } catch (err) {
+          showToast('파일의 JSON 파싱에 실패했습니다.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-scrim-clear').addEventListener('click', () => {
+      scrimStatsByLabel = {};
+      scrimMapByPlayerId = {};
+      document.getElementById('scrim-json-input').value = '';
+      saveScrimDataLocal();
+      renderScrimMappingUI();
+      renderScrimStatsTable();
+      renderMatchupBoard();
+      document.getElementById('scrim-parse-status').textContent = '저장된 전적 데이터 없음';
+      showToast('전적 데이터가 초기화되었습니다.');
+    });
+
+    document.getElementById('btn-scrim-save-map').addEventListener('click', () => {
+      document.querySelectorAll('#scrim-mapping-list [data-map-pid]').forEach(sel => {
+        const pid = sel.dataset.mapPid;
+        if (sel.value) scrimMapByPlayerId[pid] = sel.value;
+        else delete scrimMapByPlayerId[pid];
+      });
+      saveScrimDataLocal();
+      renderScrimStatsTable();
+      renderMatchupBoard();
+      closeScrimModal();
+      showToast('연결이 저장되었습니다.');
     });
 
     // Coin Toss Logic
@@ -1303,373 +1542,6 @@
       closeToss();
     }));
 
-    // Roulette Logic (Select 2 players from selected members, toggle exclude/include)
-    const rouletteModal = document.getElementById('roulette-modal');
-    const rouletteCanvas = document.getElementById('roulette-canvas');
-    const rouletteCtx = rouletteCanvas.getContext('2d');
-    const ROULETTE_COLORS = ['#2563eb', '#0ea5e9', '#7c3aed', '#db2777', '#d97706', '#059669', '#4f46e5', '#e11d48', '#0d9488', '#ca8a04'];
-
-    function getRouletteCandidates() {
-      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
-      return selectedList.filter(p => !rouletteExcludedIds.has(p.id));
-    }
-
-    function drawRouletteWheel(angleRad = 0, highlightIds = new Set()) {
-      const list = getRouletteCandidates();
-      const cx = rouletteCanvas.width / 2;
-      const cy = rouletteCanvas.height / 2;
-      const r = cx - 4;
-      rouletteCtx.clearRect(0, 0, rouletteCanvas.width, rouletteCanvas.height);
-
-      if (!list.length) {
-        rouletteCtx.fillStyle = '#182242';
-        rouletteCtx.beginPath();
-        rouletteCtx.arc(cx, cy, r, 0, Math.PI * 2);
-        rouletteCtx.fill();
-        rouletteCtx.fillStyle = '#94a3b8';
-        rouletteCtx.font = 'bold 14px Inter, sans-serif';
-        rouletteCtx.textAlign = 'center';
-        rouletteCtx.textBaseline = 'middle';
-        rouletteCtx.fillText('대상 없음', cx, cy);
-        return;
-      }
-
-      const slice = (Math.PI * 2) / list.length;
-      list.forEach((p, idx) => {
-        const start = angleRad + idx * slice - Math.PI / 2;
-        const end = start + slice;
-        const isWin = highlightIds.has(p.id);
-
-        rouletteCtx.beginPath();
-        rouletteCtx.moveTo(cx, cy);
-        rouletteCtx.arc(cx, cy, r, start, end);
-        rouletteCtx.closePath();
-        rouletteCtx.fillStyle = isWin ? '#facc15' : ROULETTE_COLORS[idx % ROULETTE_COLORS.length];
-        rouletteCtx.fill();
-        rouletteCtx.strokeStyle = '#0b1020';
-        rouletteCtx.lineWidth = 2;
-        rouletteCtx.stroke();
-
-        rouletteCtx.save();
-        rouletteCtx.translate(cx, cy);
-        rouletteCtx.rotate(start + slice / 2);
-        rouletteCtx.textAlign = 'right';
-        rouletteCtx.textBaseline = 'middle';
-        rouletteCtx.fillStyle = isWin ? '#0f172a' : '#ffffff';
-        rouletteCtx.font = 'bold 12px Inter, sans-serif';
-        rouletteCtx.fillText(p.name, r - 12, 0);
-        rouletteCtx.restore();
-      });
-
-      rouletteCtx.beginPath();
-      rouletteCtx.arc(cx, cy, 24, 0, Math.PI * 2);
-      rouletteCtx.fillStyle = '#0f172a';
-      rouletteCtx.fill();
-      rouletteCtx.strokeStyle = '#fbbf24';
-      rouletteCtx.lineWidth = 2;
-      rouletteCtx.stroke();
-    }
-
-    function renderRouletteMemberList() {
-      const listEl = document.getElementById('roulette-member-list');
-      const countEl = document.getElementById('roulette-pool-count');
-      const spinBtn = document.getElementById('roulette-spin');
-      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
-
-      // Clean up exclusions for players that are no longer selected
-      Array.from(rouletteExcludedIds).forEach(id => {
-        if (!selectedIds.has(id)) rouletteExcludedIds.delete(id);
-      });
-
-      const activeList = getRouletteCandidates();
-      countEl.textContent = `대상: ${activeList.length} / ${selectedList.length}명`;
-      spinBtn.disabled = rouletteSpinning || activeList.length < rouletteDrawCount;
-      spinBtn.textContent = `${rouletteDrawCount}명 추첨 시작`;
-
-      document.querySelectorAll('.roulette-count-btn').forEach(btn => {
-        const isActive = Number(btn.dataset.rouletteCount) === rouletteDrawCount;
-        btn.className = isActive
-          ? 'roulette-count-btn rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition'
-          : 'roulette-count-btn rounded-lg px-3.5 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
-      });
-
-      if (!selectedList.length) {
-        listEl.innerHTML = `<div class="rounded-lg border border-dashed border-[#2a3865] p-3 text-center text-xs text-slate-400">먼저 참가자에서 멤버를 선택하세요.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = selectedList.map(p => {
-        const excluded = rouletteExcludedIds.has(p.id);
-        return `
-          <div class="flex items-center justify-between rounded-lg border ${excluded ? 'border-rose-500/30 bg-rose-500/10 opacity-70' : 'border-[#232f55] bg-[#121930]'} px-2.5 py-1.5 text-xs">
-            <span class="font-bold ${excluded ? 'line-through text-slate-400' : 'text-white'}">${p.name}</span>
-            <button data-r-toggle="${p.id}" type="button" class="rounded px-2 py-0.5 text-[11px] font-bold transition ${excluded ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'}">
-              ${excluded ? '다시 추가' : '제외'}
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      listEl.querySelectorAll('[data-r-toggle]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (rouletteSpinning) return;
-          const id = btn.dataset.rToggle;
-          if (rouletteExcludedIds.has(id)) rouletteExcludedIds.delete(id);
-          else rouletteExcludedIds.add(id);
-          rouletteWinners = [];
-          document.getElementById('roulette-winners').innerHTML = '';
-          renderRouletteMemberList();
-          drawRouletteWheel(rouletteAngle);
-        });
-      });
-    }
-
-    function renderRouletteWinners() {
-      const box = document.getElementById('roulette-winners');
-      if (!rouletteWinners.length) {
-        box.innerHTML = '';
-        return;
-      }
-      box.innerHTML = rouletteWinners.map((w, i) => `
-        <span class="rounded-full border border-amber-400/60 bg-amber-400/20 px-3 py-1 text-xs font-black text-amber-200">${i + 1}번: ${w.name}</span>
-      `).join('');
-    }
-
-    function spinSingleWinner(pool, startAngle, targetIdx) {
-      return new Promise((resolve) => {
-        const slice = (Math.PI * 2) / pool.length;
-        const targetCenter = targetIdx * slice + slice / 2;
-        const desiredMod = (Math.PI * 2 - (targetCenter % (Math.PI * 2))) % (Math.PI * 2);
-        const currentMod = ((startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        let delta = desiredMod - currentMod;
-        if (delta < 0) delta += Math.PI * 2;
-        const finalAngle = startAngle + Math.PI * 2 * 5 + delta;
-        const duration = 1400;
-        const t0 = performance.now();
-
-        const step = (now) => {
-          const p = Math.min(1, (now - t0) / duration);
-          const ease = 1 - Math.pow(1 - p, 3);
-          const cur = startAngle + (finalAngle - startAngle) * ease;
-          drawRouletteWheel(cur, new Set(rouletteWinners.map(x => x.id)));
-          if (p < 1) requestAnimationFrame(step);
-          else {
-            rouletteAngle = finalAngle % (Math.PI * 2);
-            resolve(pool[targetIdx]);
-          }
-        };
-        requestAnimationFrame(step);
-      });
-    }
-
-    function openRouletteModal() {
-      if (selectedIds.size === 0) {
-        showToast('먼저 참가자에서 멤버를 선택해 주세요.');
-        return;
-      }
-      rouletteWinners = [];
-      document.getElementById('roulette-status').textContent = `룰렛을 돌려 ${rouletteDrawCount}명을 뽑아보세요.`;
-      renderRouletteWinners();
-      renderRouletteMemberList();
-      drawRouletteWheel(rouletteAngle);
-      rouletteModal.classList.remove('hidden');
-      rouletteModal.classList.add('flex');
-    }
-
-    const closeRouletteModal = () => {
-      if (rouletteSpinning) return;
-      rouletteModal.classList.add('hidden');
-      rouletteModal.classList.remove('flex');
-    };
-
-    document.querySelectorAll('.roulette-count-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (rouletteSpinning) return;
-        rouletteDrawCount = Number(btn.dataset.rouletteCount) === 1 ? 1 : 2;
-        rouletteWinners = [];
-        document.getElementById('roulette-status').textContent = `룰렛을 돌려 ${rouletteDrawCount}명을 뽑아보세요.`;
-        renderRouletteWinners();
-        renderRouletteMemberList();
-        drawRouletteWheel(rouletteAngle);
-      });
-    });
-
-    document.getElementById('btn-roulette').addEventListener('click', openRouletteModal);
-    document.getElementById('roulette-close').addEventListener('click', closeRouletteModal);
-    rouletteModal.addEventListener('click', (e) => { if (e.target === rouletteModal) closeRouletteModal(); });
-
-    document.getElementById('roulette-restore-all').addEventListener('click', () => {
-      if (rouletteSpinning) return;
-      rouletteExcludedIds.clear();
-      rouletteWinners = [];
-      renderRouletteWinners();
-      renderRouletteMemberList();
-      drawRouletteWheel(rouletteAngle);
-    });
-
-    document.getElementById('roulette-spin').addEventListener('click', async () => {
-      const pool = getRouletteCandidates();
-      if (pool.length < rouletteDrawCount || rouletteSpinning) return;
-      rouletteSpinning = true;
-      rouletteWinners = [];
-      renderRouletteWinners();
-      renderRouletteMemberList();
-
-      const idx1 = Math.floor(Math.random() * pool.length);
-      document.getElementById('roulette-status').textContent = rouletteDrawCount === 1 ? '당첨자 추첨 중...' : '1번째 당첨자 추첨 중...';
-      const w1 = await spinSingleWinner(pool, rouletteAngle, idx1);
-      rouletteWinners = [w1];
-      renderRouletteWinners();
-      drawRouletteWheel(rouletteAngle, new Set([w1.id]));
-
-      if (rouletteDrawCount === 2) {
-        let idx2 = Math.floor(Math.random() * pool.length);
-        if (idx2 === idx1) idx2 = (idx1 + 1) % pool.length;
-        document.getElementById('roulette-status').textContent = '2번째 당첨자 추첨 중...';
-        const w2 = await spinSingleWinner(pool, rouletteAngle, idx2);
-        rouletteWinners = [w1, w2];
-        renderRouletteWinners();
-        drawRouletteWheel(rouletteAngle, new Set([w1.id, w2.id]));
-        document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}, ${w2.name}`;
-      } else {
-        document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}`;
-      }
-
-      rouletteSpinning = false;
-      renderRouletteMemberList();
-    });
-
-    document.getElementById('roulette-copy').addEventListener('click', () => {
-      if (rouletteWinners.length < rouletteDrawCount) {
-        showToast(`먼저 ${rouletteDrawCount}명을 추첨해 주세요.`);
-        return;
-      }
-      const names = rouletteWinners.map(w => w.name).join(', ');
-      copyText(`🎲 룰렛 추첨 결과 (${rouletteDrawCount}명): ${names}`, '룰렛 결과가 복사되었습니다!');
-    });
-
-    document.getElementById('roulette-spin').addEventListener('click', async () => {
-      const pool = getRouletteCandidates();
-      if (pool.length < 2 || rouletteSpinning) return;
-      rouletteSpinning = true;
-      rouletteWinners = [];
-      renderRouletteWinners();
-      renderRouletteMemberList();
-
-      const idx1 = Math.floor(Math.random() * pool.length);
-      document.getElementById('roulette-status').textContent = '1번째 당첨자 추첨 중...';
-      const w1 = await spinSingleWinner(pool, rouletteAngle, idx1);
-      rouletteWinners = [w1];
-      renderRouletteWinners();
-      drawRouletteWheel(rouletteAngle, new Set([w1.id]));
-
-      let idx2 = Math.floor(Math.random() * pool.length);
-      if (idx2 === idx1) idx2 = (idx1 + 1) % pool.length;
-      document.getElementById('roulette-status').textContent = '2번째 당첨자 추첨 중...';
-      const w2 = await spinSingleWinner(pool, rouletteAngle, idx2);
-      rouletteWinners = [w1, w2];
-      renderRouletteWinners();
-      drawRouletteWheel(rouletteAngle, new Set([w1.id, w2.id]));
-
-      document.getElementById('roulette-status').textContent = `당첨 완료: ${w1.name}, ${w2.name}`;
-      rouletteSpinning = false;
-      renderRouletteMemberList();
-    });
-
-    document.getElementById('roulette-copy').addEventListener('click', () => {
-      if (rouletteWinners.length < 2) {
-        showToast('먼저 2명을 추첨해 주세요.');
-        return;
-      }
-      copyText(`🎲 룰렛 추첨 결과: ${rouletteWinners[0].name}, ${rouletteWinners[1].name}`, '룰렛 결과가 복사되었습니다!');
-    });
-
-    // Lane Tier Guide Modal
-    const tierGuideModal = document.getElementById('tier-guide-modal');
-    let activeGuideLane = 'ALL';
-
-    const GUIDE_SCORES_DESC = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
-
-    function renderTierGuide() {
-      const body = document.getElementById('tier-guide-body');
-      document.querySelectorAll('.guide-lane-btn').forEach(btn => {
-        const isOn = btn.dataset.guideLane === activeGuideLane;
-        btn.className = isOn
-          ? 'guide-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition'
-          : 'guide-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
-      });
-
-      if (activeGuideLane === 'ALL') {
-        body.innerHTML = `
-          <div class="overflow-x-auto rounded-xl border border-[#232f55] bg-[#0b1020]">
-            <table class="w-full min-w-[640px] border-collapse text-center text-xs">
-              <thead>
-                <tr class="border-b border-[#232f55] bg-[#11182f] text-slate-300">
-                  <th class="px-3 py-2.5 font-extrabold">점수</th>
-                  ${LANES.map(l => `<th class="px-2 py-2.5 font-extrabold">${l}</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#1a2342]">
-                ${GUIDE_SCORES_DESC.map(sc => `
-                  <tr class="hover:bg-[#131b36]">
-                    <td class="px-3 py-2 font-black text-amber-300">${sc}</td>
-                    ${LANES.map(l => {
-                      const info = getSoopTierLabel(sc, l);
-                      return `<td class="px-2 py-2"><span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${info.badgeClass}">${info.tier}</span></td>`;
-                    }).join('')}
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        return;
-      }
-
-      const chalScore = LANE_CHALLENGER_SCORE[activeGuideLane] ?? 9;
-      body.innerHTML = `
-        <div class="space-y-2">
-          ${GUIDE_SCORES_DESC.map(sc => {
-            const info = getSoopTierLabel(sc, activeGuideLane);
-            const note = info.isEmpty
-              ? `${activeGuideLane} 챌 기준(${chalScore}점)보다 위 구간`
-              : sc === chalScore
-                ? `${activeGuideLane} 챌 기준점`
-                : `챌 기준 대비 ${chalScore - sc}점 차이 (${(chalScore - sc) * 2}단계)`;
-            return `
-              <div class="flex flex-col justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-4 py-3 sm:flex-row sm:items-center">
-                <div class="flex items-center gap-3">
-                  <span class="w-14 rounded-lg bg-[#152042] px-2.5 py-1 text-center text-xs font-black text-amber-300">${sc}점</span>
-                  <span class="rounded-md border px-2.5 py-0.5 text-xs font-extrabold ${info.badgeClass}">${info.tier}</span>
-                </div>
-                <span class="text-xs text-slate-400">${note}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    const openTierGuide = () => {
-      renderTierGuide();
-      tierGuideModal.classList.remove('hidden');
-      tierGuideModal.classList.add('flex');
-    };
-    const closeTierGuide = () => {
-      tierGuideModal.classList.add('hidden');
-      tierGuideModal.classList.remove('flex');
-    };
-    document.getElementById('btn-tier-guide').addEventListener('click', openTierGuide);
-    document.getElementById('tier-guide-close').addEventListener('click', closeTierGuide);
-    document.getElementById('tier-guide-ok').addEventListener('click', closeTierGuide);
-    tierGuideModal.addEventListener('click', (e) => { if (e.target === tierGuideModal) closeTierGuide(); });
-    document.querySelectorAll('.guide-lane-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeGuideLane = btn.dataset.guideLane;
-        renderTierGuide();
-      });
-    });
-
     // Tier Editor
     function renderEditor() {
       const q = document.getElementById('editor-search').value.trim().toLowerCase();
@@ -1677,355 +1549,74 @@
       tbody.innerHTML = players.filter(p => p.name.toLowerCase().includes(q)).map(p => `
         <tr class="hover:bg-[#17203d]/60">
           <td class="px-3 py-2 font-bold text-white">${p.name}</td>
-          ${LANES.map(l => {
-            const val = p.scores[l];
-            const hasScore = val !== null && val !== undefined && !Number.isNaN(Number(val));
-            const tierInfo = hasScore ? getLaneTierInfo(p.id, l, Number(val)) : null;
-            const rankText = tierInfo && tierInfo.rank ? `${tierInfo.rank}/${tierInfo.total}위` : '-';
-            return `<td class="px-2 py-1.5 text-center">
-              <div class="flex flex-col items-center gap-0.5">
-                <input ${canEdit ? '' : 'disabled'} data-ed-id="${p.id}" data-ed-lane="${l}" type="number" step="0.5" min="0" max="10" value="${val ?? ''}" placeholder="-" class="no-spin w-16 rounded-lg border border-[#2a3865] bg-[#0b1020] px-1 py-1 text-center text-xs font-bold text-amber-300" />
-                <span class="text-[11px] font-semibold ${hasScore ? 'text-sky-300' : 'text-slate-600'}">${rankText}</span>
-              </div>
-            </td>`;
-          }).join('')}
+          ${LANES.map(l => `<td class="px-2 py-1.5 text-center"><input ${canEdit ? '' : 'disabled'} data-ed-id="${p.id}" data-ed-lane="${l}" type="number" step="0.5" min="0" max="10" value="${p.scores[l] ?? ''}" placeholder="-" class="no-spin w-16 rounded-lg border border-[#2a3865] bg-[#0b1020] px-1 py-1 text-center text-xs font-bold text-amber-300" /></td>`).join('')}
           <td class="admin-only px-3 py-2 text-right"><button data-del-id="${p.id}" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[12px] font-bold text-rose-300">삭제</button></td>
         </tr>
       `).join('');
       tbody.querySelectorAll('[data-ed-id]').forEach(inp => inp.addEventListener('change', () => {
-        if (!canEdit) return;
         const p = getPlayerById(inp.dataset.edId);
         if (!p) return;
         p.scores[inp.dataset.edLane] = inp.value.trim() === '' ? null : Math.max(0, Math.min(10, Number(inp.value)));
-        savePlayers(); renderEditor(); updateSelectionUI(); showToast('저장되었습니다.');
+        savePlayers(); updateSelectionUI(); showToast('저장되었습니다.');
       }));
       tbody.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', () => {
-        if (!canEdit) return;
         const id = btn.dataset.delId;
         players = players.filter(x => x.id !== id);
         selectedIds.delete(id); delete lockedLanes[id];
         savePlayers(); renderEditor(); updateSelectionUI();
       }));
     }
-    const adminModal = document.getElementById('admin-modal');
-    const closeAdminModal = () => {
-      adminModal.classList.add('hidden');
-      adminModal.classList.remove('flex');
-      document.getElementById('admin-password-input').value = '';
-    };
-    document.getElementById('btn-admin-lock')?.addEventListener('click', () => {
-      if (canEdit) {
-        window.__setCanEdit(false);
-        showToast('티어표가 읽기 전용으로 잠겼습니다.');
-      } else {
-        adminModal.classList.remove('hidden');
-        adminModal.classList.add('flex');
-        document.getElementById('admin-password-input').focus();
-      }
-    });
-    document.getElementById('admin-modal-cancel')?.addEventListener('click', closeAdminModal);
-    document.getElementById('admin-modal-apply')?.addEventListener('click', () => {
-      const pw = document.getElementById('admin-password-input').value;
-      if (pw === ADMIN_PASSWORD) {
-        window.__setCanEdit(true);
-        closeAdminModal();
-        showToast('관리자 권한이 활성화되었습니다.');
-      } else {
-        showToast('비밀번호가 일치하지 않습니다.');
-      }
-    });
-    document.getElementById('admin-password-input')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') document.getElementById('admin-modal-apply')?.click();
-    });
     document.getElementById('editor-search').addEventListener('input', renderEditor);
-    document.getElementById('btn-save-baseline')?.addEventListener('click', () => {
-      if (!canEdit) return;
-      try {
-        baselinePlayers = JSON.parse(JSON.stringify(players));
-        localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(baselinePlayers));
-        if (typeof window.__pushBaselineToCloud === 'function') {
-          window.__pushBaselineToCloud(baselinePlayers);
-        }
-        showToast('현재 티어표가 초기 티어표로 저장되었습니다. (클라우드 동기화)');
-      } catch (e) {
-        showToast('초기 티어표 저장에 실패했습니다.');
-      }
+    document.getElementById('btn-add-player').addEventListener('click', () => {
+      const name = document.getElementById('new-player-name').value.trim();
+      if (!name) return;
+      players.unshift({ id: 'p_' + Date.now(), name, scores: { TOP: null, JGL: null, MID: null, ADC: null, SUP: null } });
+      document.getElementById('new-player-name').value = '';
+      savePlayers(); renderEditor(); updateSelectionUI();
     });
-    // Tier Update History Modal
-    const historyModal = document.getElementById('update-history-modal');
-
-    function formatScoreDiff(val) {
-      if (val === null || val === undefined) return '';
-      const rounded = Math.round(val * 10) / 10;
-      if (rounded > 0) return `+${rounded.toFixed(1)}`;
-      return rounded.toFixed(1);
-    }
-
-    function renderUpdateHistoryModal() {
-      const today = ensureTodaySnapshot(true);
-      const dates = Object.keys(dailySnapshots).sort().reverse();
-      if (!activeHistoryDate || !dailySnapshots[activeHistoryDate]) {
-        activeHistoryDate = today;
-      }
-
-      const datesEl = document.getElementById('update-history-dates');
-      datesEl.innerHTML = dates.map(d => {
-        const isSelected = d === activeHistoryDate;
-        const label = d === today ? `${d} (오늘)` : d;
-        return `<button data-hist-date="${d}" type="button" class="rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${isSelected ? 'border-violet-400 bg-violet-500/25 text-violet-200' : 'border-[#2a3865] bg-[#0b1020] text-slate-300 hover:text-white'}">${label}</button>`;
-      }).join('');
-
-      datesEl.querySelectorAll('[data-hist-date]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          activeHistoryDate = btn.dataset.histDate;
-          renderUpdateHistoryModal();
-        });
-      });
-
-      const isToday = activeHistoryDate === today;
-      document.getElementById('update-history-subtitle').textContent = isToday
-        ? `${today} 시작 기준점 대비 현재 티어표에서 실제로 달라진 내역만 표시합니다.`
-        : `${activeHistoryDate} 기준 기록 요약입니다.`;
-
-      const changes = computeDailyChanges(activeHistoryDate);
-      const bodyEl = document.getElementById('update-history-body');
-
-      if (!changes.length) {
-        bodyEl.innerHTML = `
-          <div class="rounded-xl border border-dashed border-[#2a3865] bg-[#0b1020] p-8 text-center text-xs text-slate-400">
-            ${activeHistoryDate} 기준점 대비 변경된 티어 내역이 없습니다.
-          </div>
-        `;
-        return;
-      }
-
-      bodyEl.innerHTML = `
-        <div class="space-y-2">
-          ${changes.map(c => {
-            const deltaText = formatScoreDiff(c.delta);
-            const deltaCls = c.delta === null
-              ? 'border-slate-600/50 bg-slate-800/70 text-slate-300'
-              : c.delta > 0
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                : 'border-rose-500/40 bg-rose-500/15 text-rose-300';
-            return `
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#232f55] bg-[#0b1020] px-4 py-2.5 text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-white">${c.name}</span>
-                  <span class="rounded-md bg-[#1a2444] px-2 py-0.5 text-[11px] font-bold text-amber-300">${c.lane}</span>
-                </div>
-                <div class="flex items-center gap-2 font-mono">
-                  <span class="text-slate-400">${c.fromLabel}점</span>
-                  <span class="text-slate-500">→</span>
-                  <span class="font-bold text-white">${c.toLabel}점</span>
-                  ${deltaText ? `<span class="rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${deltaCls}">${deltaText}</span>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    const openUpdateHistoryModal = () => {
-      activeHistoryDate = ensureTodaySnapshot(true);
-      renderUpdateHistoryModal();
-      historyModal.classList.remove('hidden');
-      historyModal.classList.add('flex');
-    };
-    const closeUpdateHistoryModal = () => {
-      historyModal.classList.add('hidden');
-      historyModal.classList.remove('flex');
-    };
-
-    document.getElementById('btn-update-history')?.addEventListener('click', openUpdateHistoryModal);
-    document.getElementById('update-history-close')?.addEventListener('click', closeUpdateHistoryModal);
-    document.getElementById('update-history-ok')?.addEventListener('click', closeUpdateHistoryModal);
-    historyModal?.addEventListener('click', (e) => { if (e.target === historyModal) closeUpdateHistoryModal(); });
-
-    document.getElementById('update-history-reset-day')?.addEventListener('click', () => {
-      if (!canEdit) return;
-      const today = getTodayDateKey();
-      dailySnapshots[today] = snapshotFromPlayers(players);
-      saveDailySnapshots();
-      if (typeof window.__pushHistoryToCloud === 'function') {
-        window.__pushHistoryToCloud(dailySnapshots);
-      }
-      activeHistoryDate = today;
-      renderUpdateHistoryModal();
-      showToast('오늘 기준점을 현재 티어표로 갱신했습니다.');
+    document.getElementById('btn-reset-db').addEventListener('click', () => {
+      players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+      selectedIds.clear(); lockedLanes = {}; sessionScoreOverrides = {};
+      savePlayers(); renderEditor(); updateSelectionUI(); showToast('초기 티어표로 복원되었습니다.');
     });
 
-    // Lane Ranking Modal
-    const laneRankingModal = document.getElementById('lane-ranking-modal');
-    let activeRankLane = 'ALL';
-
-    function getSortedLaneRanking(lane) {
-      return players
-        .map(p => {
-          const val = p.scores?.[lane];
-          if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
-          return { id: p.id, name: p.name, score: Number(val) };
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ko'));
-    }
-
-    function renderLaneRankingCard(lane) {
-      const list = getSortedLaneRanking(lane);
-      if (!list.length) {
-        return `<div class="rounded-xl border border-[#232f55] bg-[#0b1020] p-4">
-          <div class="mb-2 flex items-center justify-between border-b border-[#1f2b50] pb-2">
-            <span class="text-sm font-black text-amber-300">${lane}</span>
-            <span class="text-[11px] font-bold text-slate-400">0명</span>
-          </div>
-          <p class="py-4 text-center text-xs text-slate-500">등록된 점수 없음</p>
-        </div>`;
-      }
-
-      let prevScore = null;
-      let currentRank = 0;
-      const rowsHtml = list.map((item, idx) => {
-        if (prevScore === null || Math.abs(item.score - prevScore) > 0.001) {
-          currentRank = idx + 1;
-          prevScore = item.score;
-        }
-        const rankBadgeCls = currentRank === 1
-          ? 'bg-amber-400 text-slate-950'
-          : currentRank === 2
-            ? 'bg-slate-300 text-slate-900'
-            : currentRank === 3
-              ? 'bg-orange-400/80 text-slate-950'
-              : 'bg-[#1a2444] text-slate-300';
-        const tier = getSoopTierLabel(item.score, lane);
-        return `
-          <div class="flex items-center justify-between gap-2 rounded-lg border border-[#1d2747] bg-[#121930] px-2.5 py-1.5 text-xs">
-            <div class="flex min-w-0 items-center gap-2">
-              <span class="inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-black ${rankBadgeCls}">${currentRank}</span>
-              <span class="truncate font-bold text-white">${item.name}</span>
-            </div>
-            <div class="flex shrink-0 items-center gap-1.5">
-              <span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${tier.badgeClass}">${tier.tier}</span>
-              <span class="w-8 text-right font-black text-amber-300">${item.score.toFixed(1)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="rounded-xl border border-[#232f55] bg-[#0b1020] p-3">
-          <div class="mb-2.5 flex items-center justify-between border-b border-[#1f2b50] pb-2">
-            <span class="text-sm font-black text-amber-300">${lane}</span>
-            <span class="text-[11px] font-bold text-slate-400">총 ${list.length}명</span>
-          </div>
-          <div class="space-y-1.5">${rowsHtml}</div>
-        </div>
-      `;
-    }
-
-    function renderLaneRanking() {
-      const body = document.getElementById('lane-ranking-body');
-      document.querySelectorAll('.rank-lane-btn').forEach(btn => {
-        const isOn = btn.dataset.rankLane === activeRankLane;
-        btn.className = isOn
-          ? 'rank-lane-btn rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white transition'
-          : 'rank-lane-btn rounded-lg border border-[#2a3865] bg-[#0b1020] px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition';
-      });
-
-      if (activeRankLane === 'ALL') {
-        body.innerHTML = `<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">${LANES.map(l => renderLaneRankingCard(l)).join('')}</div>`;
-      } else {
-        body.innerHTML = `<div class="mx-auto max-w-xl">${renderLaneRankingCard(activeRankLane)}</div>`;
-      }
-    }
-
-    const openLaneRanking = () => {
-      renderLaneRanking();
-      laneRankingModal.classList.remove('hidden');
-      laneRankingModal.classList.add('flex');
-    };
-    const closeLaneRanking = () => {
-      laneRankingModal.classList.add('hidden');
-      laneRankingModal.classList.remove('flex');
-    };
-    document.getElementById('btn-lane-ranking').addEventListener('click', openLaneRanking);
-    document.getElementById('lane-ranking-close').addEventListener('click', closeLaneRanking);
-    document.getElementById('lane-ranking-ok').addEventListener('click', closeLaneRanking);
-    laneRankingModal.addEventListener('click', (e) => { if (e.target === laneRankingModal) closeLaneRanking(); });
-    document.querySelectorAll('.rank-lane-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeRankLane = btn.dataset.rankLane;
-        renderLaneRanking();
-      });
-    });
-
+    // Discord Text
     const buildTierText = () => {
-      const lines = [
-        '```',
-        '========================================',
-        '  롤 내전 티어표',
-        '========================================'
-      ];
-      LANES.forEach(lane => {
-        lines.push(`[${lane}]`);
-        const grouped = {};
-        players.forEach(p => {
-          const v = p.scores?.[lane];
-          if (v !== null && v !== undefined && !Number.isNaN(Number(v))) {
-            const key = Number(v).toFixed(1);
-            if (!grouped[key]) grouped[key] = [];
-            grouped[key].push(p.name);
-          }
-        });
-        Object.keys(grouped)
-          .sort((a, b) => Number(b) - Number(a))
-          .forEach(key => {
-            lines.push(`  ${key.padStart(4, ' ')} │ ${grouped[key].join(' ')}`);
-          });
-        lines.push('----------------------------------------');
+      const lines = ['```', '🏆 롤 내전 티어표 (0~10점)'];
+      LANES.forEach(l => {
+        const g = {};
+        players.forEach(p => { if (p.scores[l] != null) { const k = Number(p.scores[l]).toFixed(1); (g[k] ||= []).push(p.name); } });
+        lines.push(`[${l}]`);
+        Object.keys(g).sort((a,b) => Number(b)-Number(a)).forEach(k => lines.push(` ${k.padStart(4)} │ ${g[k].join(' ')}`));
       });
       lines.push('```');
       return lines.join('\n');
     };
-
-    const buildMatchText = (candidateIdx = activeCandidateIdx) => {
+    const buildMatchText = () => {
       if (!candidates.length) return '아직 매칭 결과가 없습니다.';
-      const safeIdx = Math.max(0, Math.min(candidates.length - 1, Number(candidateIdx) || 0));
-      const c = candidates[safeIdx];
-      const out = [`🏆 롤 내전 매칭 결과 (${safeIdx + 1}안)`];
+      const c = candidates[activeCandidateIdx];
+      const out = ['```', '🏆 롤 내전 매칭 결과'];
       c.matches.forEach((m, i) => {
-        if (c.matches.length > 1) out.push(`--- 경기 ${i + 1} ---`);
-        const blueLabel = c.matches.length > 1 ? `TEAM ${i * 2 + 1} (BLUE)` : 'BLUE';
-        const redLabel = c.matches.length > 1 ? `TEAM ${i * 2 + 2} (RED)` : 'RED';
-        out.push(`🔵 ${blueLabel}`);
-        m.blue.forEach(r => {
-          out.push(`${r.lane} | ${r.name}`);
-        });
-        out.push(`🔴 ${redLabel}`);
-        m.red.forEach(r => {
-          out.push(`${r.lane} | ${r.name}`);
-        });
+        if (c.matches.length > 1) out.push(`--- 경기 ${i+1} ---`);
+        out.push(`🔵 BLUE (${m.blueTotal.toFixed(1)}): ` + m.blue.map(r => `${r.lane} ${r.name}`).join(' / '));
+        out.push(`🔴 RED (${m.redTotal.toFixed(1)}): ` + m.red.map(r => `${r.lane} ${r.name}`).join(' / '));
       });
+      out.push('```');
       return out.join('\n');
     };
-    const renderDiscordPreview = () => {
-      const el = document.getElementById('discord-tier-preview');
-      if (el) el.textContent = buildTierText();
-    };
-    document.getElementById('btn-copy-candidate-team')?.addEventListener('click', () => {
-      if (!candidates.length) {
-        showToast('먼저 최적 밸런스를 짜 주세요.');
-        return;
-      }
-      copyText(buildMatchText(activeCandidateIdx), `${activeCandidateIdx + 1}안 팀 구성이 디스코드 형식으로 복사되었습니다!`);
-    });
-    document.getElementById('btn-copy-matchup')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
-    document.getElementById('btn-copy-discord-match')?.addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
-    document.getElementById('btn-copy-discord-tier')?.addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
+    const renderDiscordPreview = () => { document.getElementById('discord-tier-preview').textContent = buildTierText(); };
+    document.getElementById('btn-copy-matchup').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-match').addEventListener('click', () => copyText(buildMatchText(), '매칭 결과 복사 완료!'));
+    document.getElementById('btn-copy-discord-tier').addEventListener('click', () => copyText(buildTierText(), '티어표 복사 완료!'));
 
     // Share Code
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const code = encodeShareCode(players);
+      copyText(code, `공유 코드 복사됨 (${code.length}자)`);
+    });
     const impModal = document.getElementById('import-modal');
     const closeImp = () => { impModal.classList.add('hidden'); impModal.classList.remove('flex'); };
+    document.getElementById('btn-import-json').addEventListener('click', () => { impModal.classList.remove('hidden'); impModal.classList.add('flex'); });
     document.getElementById('import-modal-close').addEventListener('click', closeImp);
     document.getElementById('import-modal-cancel').addEventListener('click', closeImp);
     document.getElementById('import-modal-apply').addEventListener('click', () => {
@@ -2035,484 +1626,36 @@
       } catch (e) { showToast('올바른 공유 코드가 아닙니다.'); }
     });
 
-    // Firebase Bridge
+    // Bridge for Firebase Module
     window.__getLolPlayers = () => players;
     window.__setLolPlayers = (next) => { players = next; };
-    window.__getDefaultPlayers = () => JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
-    window.__getBaselineVersion = () => BASELINE_VERSION;
-    window.__getBaselinePlayers = () => baselinePlayers;
-    window.__setBaselinePlayers = (next) => {
-      baselinePlayers = next;
-      try {
-        if (next) localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(next));
-      } catch (e) {}
-    };
-    window.__getDailySnapshots = () => dailySnapshots;
-    window.__setDailySnapshots = (next) => {
-      if (next && typeof next === 'object') {
-        dailySnapshots = next;
-        saveDailySnapshots();
-      }
-    };
     window.__savePlayersLocal = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {} };
-    window.__onCloudSyncApplied = () => { renderEditor(); updateSelectionUI(); renderMatchupBoard(); };
-
-    // Balancing & Matchup Rendering
-    function getMissingPairsForSelected() {
-      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
-      const missing = [];
-      selectedList.forEach(p => {
-        if (mode !== 'free' && lockedLanes[p.id]) {
-          const lane = lockedLanes[p.id];
-          const overrideKey = `${p.id}:${lane}`;
-          if ((p.scores?.[lane] === null || p.scores?.[lane] === undefined) && sessionScoreOverrides[overrideKey] === undefined) {
-            missing.push({ player: p, lane, est: estimateScore(p) });
-          }
-        }
-      });
-      return missing;
-    }
-
-    function openMissingScoreModal(missingList) {
-      const modal = document.getElementById('missing-score-modal');
-      const container = document.getElementById('missing-score-list');
-      if (!modal || !container) {
-        runBalancing();
-        return;
+    window.__getScrimPayload = () => ({ stats: scrimStatsByLabel, map: scrimMapByPlayerId });
+    window.__setScrimPayload = (payload) => {
+      if (payload && typeof payload === 'object') {
+        scrimStatsByLabel = payload.stats || {};
+        scrimMapByPlayerId = payload.map || {};
+        saveScrimDataLocal();
       }
-
-      container.innerHTML = missingList.map((m, idx) => `
-        <div class="flex items-center justify-between gap-3 rounded-xl border border-[#232f55] bg-[#0b1020] px-3 py-2">
-          <div>
-            <span class="text-xs font-bold text-white">${m.player.name}</span>
-            <span class="ml-1.5 rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-300">${m.lane}</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] text-slate-400">추정 ${m.est.toFixed(1)}</span>
-            <input data-missing-idx="${idx}" type="number" step="0.5" min="0" max="10" value="${m.est.toFixed(1)}" class="w-20 rounded-lg border border-[#334375] bg-[#121930] px-2 py-1 text-center text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none" />
-          </div>
-        </div>
-      `).join('');
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      document.getElementById('missing-skip-btn').onclick = () => {
-        close();
-        runBalancing();
-      };
-      document.getElementById('missing-apply-btn').onclick = () => {
-        const saveDb = document.getElementById('missing-save-db').checked;
-        let changedDb = false;
-        missingList.forEach((m, idx) => {
-          const inp = container.querySelector(`[data-missing-idx="${idx}"]`);
-          const val = Math.max(0, Math.min(10, Number(inp.value)));
-          if (!Number.isNaN(val)) {
-            sessionScoreOverrides[`${m.player.id}:${m.lane}`] = val;
-            if (saveDb) {
-              m.player.scores[m.lane] = val;
-              changedDb = true;
-            }
-          }
-        });
-        if (changedDb) savePlayers();
-        close();
-        runBalancing();
-        updateSelectionUI();
-      };
-    }
-
-    function scorePlayerForLane(player, lane) {
-      const eff = getEffectiveScore(player, lane);
-      const prefMap = getPlayerPrefMap(player);
-      const pref = prefMap[lane] || 'normal';
-      let prefPenalty = 0;
-      if (pref === 'avoid') prefPenalty = 1.6;
-      else if (pref === 'normal') prefPenalty = 0.25;
-      else if (pref === 'secondary') prefPenalty = 0.08;
-      return {
-        score: eff.score,
-        isEstimated: eff.isEstimated,
-        prefPenalty
-      };
-    }
-
-    function buildSingleMatch(tenPlayers, lockedMap) {
-      const slots = { TOP: [], JGL: [], MID: [], ADC: [], SUP: [] };
-      const freePlayers = [];
-
-      tenPlayers.forEach(p => {
-        const locked = mode !== 'free' ? lockedMap[p.id] : null;
-        if (locked && slots[locked].length < 2) {
-          slots[locked].push(p);
-        } else {
-          freePlayers.push(p);
-        }
-      });
-
-      const openLanes = [];
-      LANES.forEach(l => {
-        while (slots[l].length + openLanes.filter(x => x === l).length < 2) {
-          openLanes.push(l);
-        }
-      });
-
-      const shuffledFree = [...freePlayers].sort(() => Math.random() - 0.5);
-      openLanes.forEach((l, i) => {
-        if (shuffledFree[i]) slots[l].push(shuffledFree[i]);
-      });
-
-      const blue = [];
-      const red = [];
-      let prefPenaltySum = 0;
-      let estCount = 0;
-
-      LANES.forEach(l => {
-        const pair = slots[l];
-        if (!pair || pair.length < 2) return;
-        const flip = Math.random() < 0.5;
-        const pB = flip ? pair[0] : pair[1];
-        const pR = flip ? pair[1] : pair[0];
-        const sB = scorePlayerForLane(pB, l);
-        const sR = scorePlayerForLane(pR, l);
-        prefPenaltySum += sB.prefPenalty + sR.prefPenalty;
-        if (sB.isEstimated) estCount++;
-        if (sR.isEstimated) estCount++;
-
-        blue.push({
-          id: pB.id,
-          name: pB.name,
-          lane: l,
-          score: sB.score,
-          isEstimated: sB.isEstimated,
-          isLocked: mode !== 'free' && lockedMap[pB.id] === l
-        });
-        red.push({
-          id: pR.id,
-          name: pR.name,
-          lane: l,
-          score: sR.score,
-          isEstimated: sR.isEstimated,
-          isLocked: mode !== 'free' && lockedMap[pR.id] === l
-        });
-      });
-
-      const blueTotal = Math.round(blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
-      const redTotal = Math.round(red.reduce((s, x) => s + x.score, 0) * 10) / 10;
-      const diff = Math.round(Math.abs(blueTotal - redTotal) * 10) / 10;
-      return {
-        blue,
-        red,
-        blueTotal,
-        redTotal,
-        diff,
-        cost: diff + prefPenaltySum * 0.35 + estCount * 0.15
-      };
-    }
-
-    function buildCandidateSet(selectedList) {
-      const is20 = selectedList.length === 20;
-      const iterations = is20 ? 700 : 1200;
-      const seen = new Set();
-      const list = [];
-
-      for (let i = 0; i < iterations; i++) {
-        const shuffled = [...selectedList].sort(() => Math.random() - 0.5);
-        const matches = [];
-        let totalCost = 0;
-        let maxDiff = 0;
-
-        if (is20) {
-          const m1 = buildSingleMatch(shuffled.slice(0, 10), lockedLanes);
-          const m2 = buildSingleMatch(shuffled.slice(10, 20), lockedLanes);
-          if (m1.blue.length < 5 || m2.blue.length < 5) continue;
-          matches.push(m1, m2);
-          totalCost = m1.cost + m2.cost;
-          maxDiff = Math.max(m1.diff, m2.diff);
-        } else {
-          const m1 = buildSingleMatch(shuffled.slice(0, 10), lockedLanes);
-          if (m1.blue.length < 5) continue;
-          matches.push(m1);
-          totalCost = m1.cost;
-          maxDiff = m1.diff;
-        }
-
-        const sig = matches
-          .map(m => `${m.blue.map(x => `${x.lane}:${x.id}`).join(',')}|${m.red.map(x => `${x.lane}:${x.id}`).join(',')}`)
-          .join('||');
-        if (seen.has(sig)) continue;
-        seen.add(sig);
-        list.push({ matches, totalCost, maxDiff });
-      }
-
-      list.sort((a, b) => a.totalCost - b.totalCost);
-      return list.slice(0, 4);
-    }
-
-    function runBalancing() {
-      const selectedList = Array.from(selectedIds).map(id => getPlayerById(id)).filter(Boolean);
-      if (selectedList.length !== 10 && selectedList.length !== 20) {
-        showToast('10명 또는 20명을 선택해 주세요.');
-        return;
-      }
-
-      candidates = buildCandidateSet(selectedList);
-      activeCandidateIdx = 0;
-      swapPick = null;
-      hasEditedSinceBalance = false;
-      confirmedTeams = candidates[0] || null;
+    };
+    window.__onCloudSyncApplied = () => {
+      renderEditor();
+      updateSelectionUI();
       renderMatchupBoard();
-      if (candidates.length) {
-        showToast('최적 밸런스 조합을 찾았습니다!');
-      } else {
-        showToast('조건에 맞는 조합을 찾지 못했습니다. 라인 고정을 확인해 주세요.');
-      }
-    }
+      renderScrimStatsTable();
+    };
 
-    function renderMatchupBoard() {
-      const board = document.getElementById('matchup-board');
-      const candBar = document.getElementById('candidate-bar');
-      const candBtns = document.getElementById('candidate-buttons');
-      const banner = document.getElementById('balance-summary-banner');
-      const rebalBtn = document.getElementById('btn-rebalance-edited');
-      if (!board) return;
-
-      if (!candidates.length) {
-        if (candBar) {
-          candBar.classList.add('hidden');
-          candBar.classList.remove('flex');
-        }
-        if (banner) {
-          banner.classList.add('hidden');
-          banner.classList.remove('flex');
-        }
-        board.innerHTML = `
-          <div class="rounded-2xl border border-dashed border-[#2a3865] bg-[#0e152b]/60 p-10 text-center">
-            <p class="text-sm font-bold text-slate-300">왼쪽에서 10명(또는 20명)을 선택하고 <span class="text-amber-300">최적 밸런스 찾기</span>를 눌러주세요.</p>
-            <p class="mt-1 text-xs text-slate-500">포지션 자유 · 일부 고정(혼합) · 포지션 지정 모드를 모두 지원합니다.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const safeIdx = Math.max(0, Math.min(candidates.length - 1, activeCandidateIdx));
-      activeCandidateIdx = safeIdx;
-      const current = candidates[safeIdx];
-      confirmedTeams = current;
-
-      if (candBar && candBtns) {
-        candBar.classList.remove('hidden');
-        candBar.classList.add('flex');
-        candBtns.innerHTML = candidates.map((c, idx) => `
-          <button data-cand-idx="${idx}" type="button" class="rounded-full px-3 py-1 text-xs font-extrabold transition ${idx === safeIdx ? 'bg-amber-400 text-slate-950' : 'border border-[#2a3865] bg-[#182242] text-slate-300 hover:bg-[#22305a]'}">
-            ${idx + 1}안 (±${c.maxDiff.toFixed(1)})
-          </button>
-        `).join('');
-        candBtns.querySelectorAll('[data-cand-idx]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            activeCandidateIdx = Number(btn.dataset.candIdx);
-            swapPick = null;
-            renderMatchupBoard();
-          });
-        });
-      }
-
-      let maxDiff = 0;
-      current.matches.forEach(m => {
-        m.blueTotal = Math.round(m.blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
-        m.redTotal = Math.round(m.red.reduce((s, x) => s + x.score, 0) * 10) / 10;
-        m.diff = Math.round(Math.abs(m.blueTotal - m.redTotal) * 10) / 10;
-        if (m.diff > maxDiff) maxDiff = m.diff;
-      });
-      current.maxDiff = maxDiff;
-
-      if (banner) {
-        banner.classList.remove('hidden');
-        banner.classList.add('flex');
-        const diffBadge = document.getElementById('diff-badge');
-        if (diffBadge) {
-          diffBadge.textContent = `최대 ±${maxDiff.toFixed(1)} ${maxDiff <= 0.5 ? '황금 밸런스' : maxDiff <= 1.5 ? '양호' : '조정 권장'}`;
-        }
-        if (rebalBtn) {
-          rebalBtn.classList.toggle('hidden', !hasEditedSinceBalance);
-        }
-      }
-
-      const renderTeamCard = (matchIdx, teamKey, title, colorClass, borderClass, total, rows) => `
-        <div class="rounded-2xl border ${borderClass} bg-[#0e152b] p-4 shadow-xl">
-          <div class="flex items-center justify-between border-b border-[#1f2b50] pb-3">
-            <div class="flex items-center gap-2">
-              <span class="h-2.5 w-2.5 rounded-full ${teamKey === 'blue' ? 'bg-sky-400' : 'bg-rose-400'}"></span>
-              <h3 class="text-sm font-black tracking-wide ${colorClass}">${title}</h3>
-            </div>
-            <div class="text-right">
-              <div class="text-sm font-black text-white">총점 <span class="${colorClass}">${total.toFixed(1)}</span></div>
-              <div class="text-[10px] text-slate-400">평균 ${(total / 5).toFixed(2)}</div>
-            </div>
-          </div>
-          <div class="mt-3 space-y-2">
-            ${rows.map(r => {
-              const isPicked = swapPick && swapPick.matchIdx === matchIdx && swapPick.team === teamKey && swapPick.lane === r.lane;
-              const tierInfo = getLaneTierInfo(r.id, r.lane, r.score);
-              return `
-                <div data-swap-match="${matchIdx}" data-swap-team="${teamKey}" data-swap-lane="${r.lane}" class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border ${isPicked ? 'border-amber-400 bg-amber-400/10' : 'border-[#1d2747] bg-[#131b36] hover:border-[#324478]'} px-3 py-2.5 transition">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <span class="w-10 shrink-0 rounded-md bg-[#1d284a] py-0.5 text-center text-[10px] font-extrabold text-slate-300">${r.lane}</span>
-                    <span class="truncate text-xs font-bold text-white">${r.name}</span>
-                    <span class="hidden sm:inline-block shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold ${tierInfo.badgeClass}">${tierInfo.label}</span>
-                    ${r.isEstimated ? '<span class="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">추정</span>' : ''}
-                    ${r.isLocked ? '<span class="shrink-0 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] text-amber-300" title="포지션 고정">🔒</span>' : ''}
-                  </div>
-                  <button data-edit-match="${matchIdx}" data-edit-team="${teamKey}" data-edit-lane="${r.lane}" type="button" class="shrink-0 rounded-lg border border-[#334375] bg-[#0b1020] px-2.5 py-1 text-xs font-extrabold text-amber-300 hover:border-amber-400 hover:bg-amber-400/15 transition" title="클릭해 점수 수정">
-                    ${r.score.toFixed(1)}
-                  </button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-
-      board.innerHTML = current.matches.map((m, mIdx) => {
-        const header = current.matches.length > 1
-          ? `<div class="flex items-center justify-between px-1">
-               <span class="text-xs font-black text-amber-300">경기 ${mIdx + 1} (차이 ±${m.diff.toFixed(1)})</span>
-               <span class="text-xs font-bold text-slate-400">블루 ${m.blueTotal.toFixed(1)} vs 레드 ${m.redTotal.toFixed(1)}</span>
-             </div>`
-          : '';
-        const blueTitle = current.matches.length > 1 ? `TEAM ${mIdx * 2 + 1} · BLUE` : 'BLUE TEAM';
-        const redTitle = current.matches.length > 1 ? `TEAM ${mIdx * 2 + 2} · RED` : 'RED TEAM';
-        return `
-          <div class="space-y-2.5">
-            ${header}
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-              ${renderTeamCard(mIdx, 'blue', blueTitle, 'text-sky-400', 'border-sky-500/30', m.blueTotal, m.blue)}
-              ${renderTeamCard(mIdx, 'red', redTitle, 'text-rose-400', 'border-rose-500/30', m.redTotal, m.red)}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      board.querySelectorAll('[data-edit-match]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const mIdx = Number(btn.dataset.editMatch);
-          const team = btn.dataset.editTeam;
-          const lane = btn.dataset.editLane;
-          const row = current.matches[mIdx]?.[team]?.find(x => x.lane === lane);
-          if (!row) return;
-          editingRow = row;
-          document.getElementById('score-modal-desc').textContent = `${row.name} (${row.lane})의 점수를 입력하세요 (0~10, 0.5 단위 권장)`;
-          document.getElementById('score-modal-input').value = row.score.toFixed(1);
-          const modal = document.getElementById('score-modal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        });
-      });
-
-      board.querySelectorAll('[data-swap-match]').forEach(card => {
-        card.addEventListener('click', () => {
-          const mIdx = Number(card.dataset.swapMatch);
-          const team = card.dataset.swapTeam;
-          const lane = card.dataset.swapLane;
-          if (!swapPick) {
-            swapPick = { matchIdx: mIdx, team, lane };
-            renderMatchupBoard();
-            return;
-          }
-          if (swapPick.matchIdx === mIdx && swapPick.team === team && swapPick.lane === lane) {
-            swapPick = null;
-            renderMatchupBoard();
-            return;
-          }
-
-          const matchA = current.matches[swapPick.matchIdx];
-          const matchB = current.matches[mIdx];
-          const idxA = matchA[swapPick.team].findIndex(x => x.lane === swapPick.lane);
-          const idxB = matchB[team].findIndex(x => x.lane === lane);
-          if (idxA < 0 || idxB < 0) return;
-
-          const rowA = matchA[swapPick.team][idxA];
-          const rowB = matchB[team][idxB];
-          const pA = getPlayerById(rowA.id);
-          const pB = getPlayerById(rowB.id);
-          if (!pA || !pB) return;
-
-          const sA = getEffectiveScore(pA, lane);
-          const sB = getEffectiveScore(pB, swapPick.lane);
-
-          matchA[swapPick.team][idxA] = {
-            id: pB.id,
-            name: pB.name,
-            lane: swapPick.lane,
-            score: sB.score,
-            isEstimated: sB.isEstimated,
-            isLocked: mode !== 'free' && lockedLanes[pB.id] === swapPick.lane
-          };
-          matchB[team][idxB] = {
-            id: pA.id,
-            name: pA.name,
-            lane: lane,
-            score: sA.score,
-            isEstimated: sA.isEstimated,
-            isLocked: mode !== 'free' && lockedLanes[pA.id] === lane
-          };
-
-          swapPick = null;
-          renderMatchupBoard();
-          showToast(`${pA.name} ↔ ${pB.name} 스왑 완료!`);
-        });
-      });
-    }
-
-    document.getElementById('btn-balance')?.addEventListener('click', () => {
-      const missing = getMissingPairsForSelected();
-      if (missing.length > 0) {
-        openMissingScoreModal(missing);
-      } else {
-        runBalancing();
-      }
-    });
-
-    document.getElementById('btn-rebalance-edited')?.addEventListener('click', () => {
-      runBalancing();
-    });
-
-    // Init
-    ensureTodaySnapshot(false);
     updateSelectionUI();
     renderMatchupBoard();
+    renderScrimStatsTable();
   </script>
 
-  <!-- Firebase Realtime Sync (본인 firebaseConfig 입력 시 자동 활성화) -->
+  <!-- Firebase Realtime Sync -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const getPlayersSafe = () => (typeof window.__getLolPlayers === 'function' ? window.__getLolPlayers() : []);
-    const setPlayersSafe = (next) => {
-      if (typeof window.__setLolPlayers === 'function') {
-        window.__setLolPlayers(next);
-      }
-    };
-    const saveLocalSafe = () => {
-      if (typeof window.__savePlayersLocal === 'function') {
-        window.__savePlayersLocal();
-      }
-    };
-    const notifySyncAppliedSafe = () => {
-      if (typeof window.__onCloudSyncApplied === 'function') {
-        window.__onCloudSyncApplied();
-      }
-    };
-
-    // GitHub Pages에서 실시간 DB를 쓰려면 아래 객체에 본인 Firebase 콘솔 값을 채우세요.
     const firebaseConfig = {
       apiKey: "AIzaSyDMSFeX6xf2L4DwcN6Xq-feecJ8zShyevc",
       authDomain: "lol-balancer-95013.firebaseapp.com",
@@ -2540,141 +1683,47 @@
           const db = getFirestore(app);
           await signInAnonymously(auth);
           const ref = doc(db, 'lol_tier_board', 'shared_players');
-          const baselineRef = doc(db, 'lol_tier_board', 'baseline_players');
-          const historyRef = doc(db, 'lol_tier_board', 'daily_history');
+          const scrimRef = doc(db, 'lol_tier_board', 'scrim_sync');
           let applying = false;
-          let forceSeededThisSession = false;
 
-          window.__pushPlayersToCloud = async (extra = {}) => {
-            if (applying || !auth.currentUser) return;
-            try {
-              setBadge('border-amber-500/40 bg-amber-500/10 text-amber-300', '저장 중...');
-              await setDoc(ref, {
-                players: JSON.stringify(getPlayersSafe()),
-                baselineVersion: typeof window.__getBaselineVersion === 'function' ? window.__getBaselineVersion() : '',
-                updatedAt: Date.now(),
-                updatedBy: auth.currentUser.uid,
-                ...extra
-              });
-              setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
-            } catch (err) {
-              console.error('Firestore write failed:', err);
-              setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '저장 실패');
-              if (typeof showToast === 'function') {
-                showToast(`클라우드 저장 실패: ${err.code || err.message}`);
-              }
-            }
+          window.__pushPlayersToCloud = async () => {
+            if (applying || !auth.currentUser || typeof window.__getLolPlayers !== 'function') return;
+            await setDoc(ref, { players: JSON.stringify(window.__getLolPlayers()), updatedAt: Date.now(), updatedBy: auth.currentUser.uid });
           };
 
-          window.__pushBaselineToCloud = async (list) => {
-            if (!auth.currentUser) return;
-            try {
-              const target = Array.isArray(list) ? list : getPlayersSafe();
-              await setDoc(baselineRef, {
-                players: JSON.stringify(target),
-                updatedAt: Date.now(),
-                updatedBy: auth.currentUser.uid
-              });
-            } catch (err) {
-              console.error('Firestore baseline write failed:', err);
-              if (typeof showToast === 'function') {
-                showToast(`초기 티어표 클라우드 저장 실패: ${err.code || err.message}`);
-              }
-            }
+          window.__pushScrimToCloud = async () => {
+            if (applying || !auth.currentUser || typeof window.__getScrimPayload !== 'function') return;
+            await setDoc(scrimRef, { payload: JSON.stringify(window.__getScrimPayload()), updatedAt: Date.now(), updatedBy: auth.currentUser.uid });
           };
-
-          window.__pullBaselineFromCloud = async () => {
-            if (!auth.currentUser) return null;
-            const snap = await getDoc(baselineRef);
-            if (!snap.exists()) return null;
-            const data = snap.data();
-            if (!data?.players) return null;
-            const parsed = JSON.parse(data.players);
-            if (typeof window.__setBaselinePlayers === 'function') {
-              window.__setBaselinePlayers(parsed);
-            }
-            return parsed;
-          };
-
-          window.__pushHistoryToCloud = async (historyObj) => {
-            if (!auth.currentUser) return;
-            try {
-              const target = historyObj || (typeof window.__getDailySnapshots === 'function' ? window.__getDailySnapshots() : {});
-              await setDoc(historyRef, {
-                snapshots: JSON.stringify(target),
-                updatedAt: Date.now(),
-                updatedBy: auth.currentUser.uid
-              });
-            } catch (err) {
-              console.error('Firestore history write failed:', err);
-            }
-          };
-
-          onSnapshot(historyRef, (snap) => {
-            if (!snap.exists()) return;
-            const data = snap.data();
-            if (data?.snapshots) {
-              try {
-                const parsed = JSON.parse(data.snapshots);
-                if (parsed && typeof parsed === 'object' && typeof window.__setDailySnapshots === 'function') {
-                  window.__setDailySnapshots(parsed);
-                }
-              } catch (e) {}
-            }
-          }, (err) => {
-            console.error('Firestore history snapshot failed:', err);
-          });
-
-          onSnapshot(baselineRef, (snap) => {
-            if (!snap.exists()) return;
-            const data = snap.data();
-            if (data?.players) {
-              try {
-                const parsed = JSON.parse(data.players);
-                if (Array.isArray(parsed) && parsed.length > 0 && typeof window.__setBaselinePlayers === 'function') {
-                  window.__setBaselinePlayers(parsed);
-                }
-              } catch (e) {}
-            }
-          }, (err) => {
-            console.error('Firestore baseline snapshot failed:', err);
-          });
 
           onSnapshot(ref, (snap) => {
-            if (!snap.exists()) { window.__pushPlayersToCloud(); setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨'); return; }
-            const data = snap.data();
-            const targetVersion = typeof window.__getBaselineVersion === 'function' ? window.__getBaselineVersion() : '';
-
-            // GitHub 코드의 BASELINE_VERSION을 올렸을 때만 클라우드 shared_players를 1회 덮어씀
-            if (targetVersion && data?.baselineVersion !== targetVersion && !forceSeededThisSession && typeof window.__getDefaultPlayers === 'function') {
-              forceSeededThisSession = true;
-              applying = true;
-              const seeded = window.__getDefaultPlayers();
-              setPlayersSafe(seeded);
-              saveLocalSafe();
-              notifySyncAppliedSafe();
-              applying = false;
-              window.__pushPlayersToCloud({ baselineVersion: targetVersion });
-              if (typeof showToast === 'function') showToast(`새 기본 티어표(${targetVersion})로 동기화되었습니다.`);
+            if (!snap.exists()) {
+              if (typeof window.__pushPlayersToCloud === 'function') window.__pushPlayersToCloud();
               setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
               return;
             }
-
-            const currentJson = JSON.stringify(getPlayersSafe());
-            if (data?.players && data.players !== currentJson) {
+            const data = snap.data();
+            if (data?.players && typeof window.__getLolPlayers === 'function' && data.players !== JSON.stringify(window.__getLolPlayers())) {
               applying = true;
-              setPlayersSafe(JSON.parse(data.players));
-              saveLocalSafe();
-              notifySyncAppliedSafe();
+              if (typeof window.__setLolPlayers === 'function') window.__setLolPlayers(JSON.parse(data.players));
+              if (typeof window.__savePlayersLocal === 'function') window.__savePlayersLocal();
+              if (typeof window.__onCloudSyncApplied === 'function') window.__onCloudSyncApplied();
               applying = false;
             }
             setBadge('border-emerald-500/40 bg-emerald-500/15 text-emerald-300', '동기화됨');
-          }, (err) => {
-            console.error('Firestore snapshot failed:', err);
-            setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '동기화 오류');
+          }, () => setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '동기화 오류'));
+
+          onSnapshot(scrimRef, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data?.payload && typeof window.__getScrimPayload === 'function' && data.payload !== JSON.stringify(window.__getScrimPayload())) {
+              applying = true;
+              if (typeof window.__setScrimPayload === 'function') window.__setScrimPayload(JSON.parse(data.payload));
+              if (typeof window.__onCloudSyncApplied === 'function') window.__onCloudSyncApplied();
+              applying = false;
+            }
           });
         } catch (e) {
-          console.error('Firebase auth/init failed:', e);
           setBadge('border-rose-500/40 bg-rose-500/15 text-rose-300', '오프라인');
         }
       })();
