@@ -127,6 +127,7 @@
               <button data-mode="fixed" class="mode-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition">포지션 지정</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-tier-guide" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">티어 기준표</button>
               <button id="btn-coin-toss" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-amber-400/15 transition">코인토스</button>
               <button id="btn-balance" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition">최적 밸런스 찾기</button>
               <button id="btn-copy-matchup" type="button" class="rounded-xl border border-[#2a3865] bg-[#182242] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-[#22305a] transition">디스코드 복사</button>
@@ -143,7 +144,8 @@
               </div>
             </div>
             <div id="lane-conflict-warning" class="mt-2 hidden rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300"></div>
-            <div id="selected-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+            <p class="mt-1 text-[13px] text-slate-400">점수 기준: <b class="text-amber-300">주라인</b> <b class="text-sky-300">부라인</b></p>
+            <div id="selected-chips" class="mt-2 flex flex-wrap gap-2"></div>
           </div>
         </div>
 
@@ -407,6 +409,34 @@
     </div>
   </div>
 
+  <!-- Tier Guide Modal -->
+  <div id="tier-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">티어 기준표</h3>
+        <button id="tier-guide-close" type="button" aria-label="닫기" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">✕</button>
+      </div>
+      <div class="mt-4 overflow-auto">
+        <table class="w-full min-w-[600px] border-collapse text-center text-xs">
+          <thead><tr class="border-b border-[#232f55] text-slate-400"><th class="px-2 py-2">점수</th><th class="px-2 py-2">TOP</th><th class="px-2 py-2">JGL</th><th class="px-2 py-2">MID</th><th class="px-2 py-2">ADC</th><th class="px-2 py-2">SUP</th></tr></thead>
+          <tbody class="divide-y divide-[#232f55] text-slate-200">
+          <tr><th class="px-2 py-2 text-amber-300">10</th><td class="px-2 py-2">챌 최상위~프로</td><td class="px-2 py-2">챌 이상</td><td class="px-2 py-2">챌 이상</td><td class="px-2 py-2">챌 이상</td><td class="px-2 py-2">-</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">9</th><td class="px-2 py-2">챌</td><td class="px-2 py-2">그마 상위</td><td class="px-2 py-2">그마 상위~그마</td><td class="px-2 py-2">그마 상위</td><td class="px-2 py-2">-</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">8</th><td class="px-2 py-2">그마 상위~그마</td><td class="px-2 py-2">그마</td><td class="px-2 py-2">마스터 상위</td><td class="px-2 py-2">그마</td><td class="px-2 py-2">-</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">7</th><td class="px-2 py-2">마스터 상위</td><td class="px-2 py-2">마스터 상위</td><td class="px-2 py-2">마스터 중하위</td><td class="px-2 py-2">마스터 상위</td><td class="px-2 py-2">-</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">6</th><td class="px-2 py-2">마스터 중하위</td><td class="px-2 py-2">마스터 중하위</td><td class="px-2 py-2">마스터 하</td><td class="px-2 py-2">마스터 중하위</td><td class="px-2 py-2">챌 이상</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">5</th><td class="px-2 py-2">마스터 하</td><td class="px-2 py-2">마스터 하</td><td class="px-2 py-2">마빵</td><td class="px-2 py-2">마스터 하</td><td class="px-2 py-2">그마 상위~그마</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">4</th><td class="px-2 py-2">마빵</td><td class="px-2 py-2">마빵</td><td class="px-2 py-2">다이아 상</td><td class="px-2 py-2">마빵</td><td class="px-2 py-2">마스터 상위~중하위</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">3</th><td class="px-2 py-2">다이아 상</td><td class="px-2 py-2">다이아 상</td><td class="px-2 py-2">다이아 중</td><td class="px-2 py-2">다이아 상</td><td class="px-2 py-2">마스터 하~마빵</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">2</th><td class="px-2 py-2">다이아 중</td><td class="px-2 py-2">다이아 중</td><td class="px-2 py-2">다이아 하</td><td class="px-2 py-2">다이아 중</td><td class="px-2 py-2">다이아 상~중</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">1</th><td class="px-2 py-2">다이아 하</td><td class="px-2 py-2">다이아 하</td><td class="px-2 py-2">에메 상</td><td class="px-2 py-2">다이아 하</td><td class="px-2 py-2">다이아 하~에메 상</td></tr>
+          <tr><th class="px-2 py-2 text-amber-300">0</th><td class="px-2 py-2">에메 상 이하</td><td class="px-2 py-2">에메 상 이하</td><td class="px-2 py-2">에메 중 이하</td><td class="px-2 py-2">에메 상 이하</td><td class="px-2 py-2">에메 중 이하</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- Import Share Code Modal -->
   <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
     <div class="w-full max-w-lg rounded-2xl border border-[#232f55] bg-[#121930] p-5 shadow-2xl">
@@ -476,7 +506,6 @@
     const SCRIM_STATS_STORAGE_KEY = 'lol_team_balancer_scrim_stats_v1';
     const SCRIM_MAP_STORAGE_KEY = 'lol_team_balancer_scrim_map_v1';
     const SHARE_PREFIX = 'LOL1:';
-    const ADMIN_PASSWORD = '1234';
     const DEFAULT_PLAYERS = [
       { id: 'p1',  name: '최지훈', scores: { TOP: 8.5, JGL: 9.0, MID: 9.0, ADC: 10.0, SUP: 6.0 } },
       { id: 'p2',  name: '지한',   scores: { TOP: 6.0, JGL: null, MID: null, ADC: null, SUP: null } },
@@ -718,7 +747,39 @@
         .map(Number);
       if (!vals.length) return 3.0;
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-      return Math.round(Math.max(0, Math.min(10, avg * 0.85)) * 10) / 10;
+      return Math.round(Math.max(0, Math.min(10, avg * 0.85)) * 2) / 2;
+    }
+
+    // 점수 1위 = 주라인, 2위 = 부라인 (동점이면 TOP→JGL→MID→ADC→SUP 순)
+    function getMainSubLanes(player) {
+      const ranked = LANES
+        .filter(l => player.scores[l] !== null && player.scores[l] !== undefined)
+        .sort((a, b) => Number(player.scores[b]) - Number(player.scores[a]));
+      return { main: ranked[0], sub: ranked[1] };
+    }
+
+    function renderLaneBadges(player) {
+      const { main, sub } = getMainSubLanes(player);
+      return LANES.map(l => {
+        const cls = l === main ? 'bg-amber-400 text-slate-950'
+          : l === sub ? 'bg-sky-900 text-sky-200'
+          : 'bg-[#1a2444] text-slate-400';
+        const label = l === main ? ' (주라인)' : l === sub ? ' (부라인)' : '';
+        return `<span title="${l}${label} ${player.scores[l] ?? '미등록'}" class="rounded px-1 py-0.5 text-[12px] font-extrabold ${cls}">${l}</span>`;
+      }).join('');
+    }
+
+    // 티어 기준표 줄임말 (배열 순서 = 0점, 1점, 2점 ...). .5점은 아래 정수 칸
+    const TIER_SHORT = {
+      TOP: ['에상↓', '다하', '다중', '다상', '마빵', '마하', '마중', '마상', '그마', '챌', '챌+'],
+      JGL: ['에상↓', '다하', '다중', '다상', '마빵', '마하', '마중', '마상', '그마', '그마상', '챌+'],
+      MID: ['에중↓', '에상', '다하', '다중', '다상', '마빵', '마하', '마중', '마상', '그마', '챌+'],
+      ADC: ['에상↓', '다하', '다중', '다상', '마빵', '마하', '마중', '마상', '그마', '그마상', '챌+'],
+      SUP: ['에중↓', '다하~에상', '다상~중', '마하~빵', '마상~중', '그마', '챌+']
+    };
+    function getTierShort(score, lane) {
+      const list = TIER_SHORT[lane];
+      return list[Math.max(0, Math.min(list.length - 1, Math.floor(Number(score))))];
     }
 
     function renderMatchupBoard() {
@@ -747,7 +808,7 @@
         candBar.classList.add('flex');
         candButtons.innerHTML = candidates.map((c, idx) => `
           <button data-cand-idx="${idx}" type="button" class="rounded-lg border px-2.5 py-1 text-xs font-bold transition ${idx === activeCandidateIdx ? 'border-amber-400 bg-amber-400 text-slate-950' : 'border-[#2a3865] bg-[#182242] text-slate-200 hover:bg-[#22305a]'}">
-            안 ${idx + 1} (±${Number(c.maxDiff || 0).toFixed(1)})
+            ${idx + 1}안 (±${Number(c.maxDiff || 0).toFixed(1)})
           </button>
         `).join('');
         candButtons.querySelectorAll('[data-cand-idx]').forEach(btn => {
@@ -769,12 +830,16 @@
             <div class="flex min-w-0 items-center gap-2">
               <span class="w-10 shrink-0 rounded bg-[#182242] py-0.5 text-center text-[11px] font-extrabold text-slate-300">${row.lane}</span>
               <span class="truncate text-xs font-bold text-white">${row.name}</span>
+              <span class="shrink-0 whitespace-nowrap text-[11px] font-bold text-sky-300">${getTierShort(row.score, row.lane)}</span>
               ${row.isLocked ? '<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">고정</span>' : ''}
               ${badge}
             </div>
-            <button data-edit-score="1" data-m="${mIdx}" data-side="${side}" data-lane="${row.lane}" type="button" class="shrink-0 rounded-lg border border-[#2f3f72] bg-[#141d38] px-2 py-1 text-xs font-extrabold ${row.isEstimated ? 'text-slate-400' : 'text-amber-300'} hover:border-amber-400">
-              ${Number(row.score).toFixed(1)}${row.isEstimated ? '~' : ''}
+            <div class="flex shrink-0 items-center gap-1.5">
+              ${row.isEstimated ? '<span class="rounded bg-slate-700 px-1.5 py-0.5 text-[11px] font-bold text-slate-200">추정</span>' : ''}
+              <button data-edit-score="1" data-m="${mIdx}" data-side="${side}" data-lane="${row.lane}" type="button" class="shrink-0 rounded-lg border border-[#2f3f72] bg-[#141d38] px-2 py-1 text-xs font-extrabold ${row.isEstimated ? 'text-slate-400' : 'text-amber-300'} hover:border-amber-400">
+              ${Number(row.score).toFixed(1)}
             </button>
+            </div>
           </div>
         `;
       };
@@ -863,7 +928,7 @@
         sessionScoreOverrides[`${row.id}:${lane}`] = val;
         if (scoreSaveDb?.checked) {
           const p = getPlayerById(row.id);
-          if (p) { p.scores[lane] = val; savePlayers(); }
+          if (p) { p.scores[lane] = val; savePlayers(); updateSelectionUI(); }
         }
         const match = candidates[activeCandidateIdx].matches[mIdx];
         match.blueTotal = Math.round(match.blue.reduce((s, x) => s + x.score, 0) * 10) / 10;
@@ -1106,13 +1171,14 @@
         if (mode !== 'free' && locked) { laneCounts[locked]++; lockedCount++; }
         const selHtml = mode !== 'free' ? `
           <select data-lock-id="${p.id}" class="rounded-md border border-[#2f3f72] bg-[#0b1020] px-1 py-0.5 text-[12px] font-bold text-amber-300 focus:outline-none">
-            <option value="" ${!locked ? 'selected' : ''}>자유</option>
+            <option value="" ${!locked ? 'selected' : ''}>자동</option>
             ${LANES.map(l => `<option value="${l}" ${locked === l ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         ` : '';
         return `
-          <div class="inline-flex items-center gap-1 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2 py-1 text-xs font-bold text-white">
+          <div class="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-[#2a3865] bg-[#0e152b] px-2.5 py-2 text-xs font-bold text-white">
             <span>${p.name}</span>
+            <div class="flex gap-0.5">${renderLaneBadges(p)}</div>
             ${selHtml}
             <button data-remove-id="${p.id}" type="button" class="text-slate-400 hover:text-rose-400">✕</button>
           </div>
@@ -1247,7 +1313,19 @@
         }
       }
       results.sort((a, b) => a.rank - b.rank);
-      candidates = results.slice(0, 4);
+      // 팀원 구성이 같은 조합(블루/레드만 바뀐 것 포함)은 한 번만 사용
+      const seen = new Set();
+      candidates = [];
+      for (const r of results) {
+        const key = r.matches
+          .flatMap(m => [m.blue, m.red].map(team => team.map(x => x.id).sort().join(',')))
+          .sort()
+          .join('|');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        candidates.push(r);
+        if (candidates.length === 4) break;
+      }
       activeCandidateIdx = 0;
       swapPick = null;
       hasEditedSinceBalance = false;
@@ -1297,7 +1375,7 @@
               player.scores[lane] = val;
             }
           });
-          if (saveDb) savePlayers();
+          if (saveDb) { savePlayers(); updateSelectionUI(); }
           closeMiss();
           runBalancing();
         };
@@ -1563,6 +1641,13 @@
       closeToss();
     }));
 
+    // Tier Guide Modal
+    const tierGuideModal = document.getElementById('tier-guide-modal');
+    const closeTierGuide = () => { tierGuideModal.classList.add('hidden'); tierGuideModal.classList.remove('flex'); };
+    document.getElementById('btn-tier-guide').addEventListener('click', () => { tierGuideModal.classList.remove('hidden'); tierGuideModal.classList.add('flex'); });
+    document.getElementById('tier-guide-close').addEventListener('click', closeTierGuide);
+    tierGuideModal.addEventListener('click', (e) => { if (e.target === tierGuideModal) closeTierGuide(); });
+
     // Tier Editor
     function renderEditor() {
       const q = document.getElementById('editor-search').value.trim().toLowerCase();
@@ -1609,13 +1694,21 @@
       adminModal.classList.remove('flex');
       adminPwInput.value = '';
     };
-    const submitAdminPw = () => {
-      if (adminPwInput.value === ADMIN_PASSWORD) {
+    const submitAdminPw = async () => {
+      const pw = adminPwInput.value;
+      if (!pw) return;
+      if (typeof window.__adminLogin !== 'function') {
+        showToast('서버 연결 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      try {
+        await window.__adminLogin(pw);
         window.__setCanEdit(true);
         closeAdminModal();
         showToast('관리자 잠금이 해제되었습니다.');
-      } else {
-        showToast('비밀번호가 올바르지 않습니다.');
+      } catch (e) {
+        const wrong = ['auth/invalid-credential', 'auth/wrong-password'].includes(e?.code);
+        showToast(wrong ? '비밀번호가 올바르지 않습니다.' : '로그인에 실패했습니다. Firebase 설정을 확인해 주세요.');
         adminPwInput.value = '';
         adminPwInput.focus();
       }
@@ -1623,6 +1716,7 @@
     document.getElementById('btn-admin-lock').addEventListener('click', () => {
       if (canEdit) {
         window.__setCanEdit(false);
+        window.__adminLogout?.();
         showToast('관리자 모드가 잠겼습니다.');
       } else {
         adminModal.classList.remove('hidden');
@@ -1709,7 +1803,7 @@
   <!-- Firebase Realtime Sync -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1738,6 +1832,10 @@
           const auth = getAuth(app);
           const db = getFirestore(app);
           await signInAnonymously(auth);
+
+          // 관리자 비밀번호는 코드에 없고 Firebase Authentication이 확인함
+          window.__adminLogin = (pw) => signInWithEmailAndPassword(auth, 'admin@lol-balancer.example', pw);
+          window.__adminLogout = () => signInAnonymously(auth);
           const ref = doc(db, 'lol_tier_board', 'shared_players');
           const scrimRef = doc(db, 'lol_tier_board', 'scrim_sync');
           let applying = false;
